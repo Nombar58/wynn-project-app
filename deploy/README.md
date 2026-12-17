@@ -51,7 +51,7 @@ PORT=3000
 
 ---
 
-## 3. ติดตั้งแอป — เลือกวิธี A หรือ B
+## 3. ติดตั้งแอป — เลือกวิธี A, B หรือ C
 
 ### วิธี A: อัปโหลดชุดที่ build แล้ว (ง่ายสุด ไม่ต้อง build บนเซิร์ฟเวอร์)
 
@@ -82,8 +82,27 @@ cp .env.example .env                 # แก้ค่าตามข้อ 2
 npm ci                               # postinstall จะรัน prisma generate ให้
 npx prisma migrate deploy            # ข้ามได้ถ้านำเข้าไฟล์ .sql แล้ว (จะตอบว่าไม่มีอะไรต้องทำ)
 npm run build
-npm run start:standalone             # หรือ: npm start
+npm start                            # = node server.js
 ```
+
+### วิธี C: Plesk (Node.js extension) ดึงโค้ดจาก Git
+
+1. **Websites & Domains → Git** → เชื่อม `https://github.com/Nombar58/wynn-project-app.git` branch `feat/sales-tracker` (หรือ `master` หลัง merge) ให้ deploy ลงโฟลเดอร์ของโดเมน เช่น `/dashboard.wynnseger.co.th`
+2. **Node.js** ของโดเมน:
+   - Node.js Version: **22**
+   - Application Root: `/dashboard.wynnseger.co.th` (โฟลเดอร์ที่มี `package.json` และ `server.js`)
+   - Application Startup File: `server.js`
+   - Application Mode: production
+   - **Custom environment variables:** `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET` (ตามข้อ 2)
+3. กด **NPM install** → รอเสร็จ
+4. กด **Run script** → พิมพ์ `build` → รอเสร็จ (1–3 นาที)
+5. กด **Restart App** → เปิดโดเมน
+6. เปิด SSL: **SSL/TLS Certificates → Let's Encrypt** (ไม่มี HTTPS จะล็อกอินไม่ติด)
+
+อัปเดตครั้งต่อไป: Git → *Pull* → **NPM install** → **Run script `build`** → **Restart App**
+ถ้ามี migration ใหม่: Run script → `db:deploy`
+
+> ถ้าหน้าเว็บขึ้น "No production build found" ใน Logs แปลว่ายังไม่ได้ Run script `build`
 
 > ใช้ `npx prisma migrate deploy` เท่านั้นบน production — **ห้ามใช้** `migrate dev` / `migrate reset` / `npm run db:seed` (seed จะ **ลบข้อมูลทั้งหมด**แล้วโหลดจาก Sheet ใหม่)
 
@@ -94,12 +113,12 @@ npm run start:standalone             # หรือ: npm start
 ```bash
 npm i -g pm2
 pm2 start ecosystem.config.cjs          # วิธี A (ในโฟลเดอร์ release)
-# วิธี B: APP_MODE=next pm2 start deploy/ecosystem.config.cjs
+# วิธี B: pm2 start deploy/ecosystem.config.cjs  (รันจากโฟลเดอร์โปรเจกต์)
 pm2 save && pm2 startup                 # เปิดอัตโนมัติหลังรีบูต
 pm2 logs wynn-sales                     # ดู log
 ```
 
-(cPanel Setup Node.js App ดูแลเรื่องนี้ให้เอง ไม่ต้องใช้ PM2)
+(Plesk / cPanel Node.js App ดูแลเรื่องนี้ให้เอง ไม่ต้องใช้ PM2)
 
 ---
 
