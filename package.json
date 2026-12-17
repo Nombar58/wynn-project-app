@@ -10,7 +10,7 @@
     "test": "vitest run",
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
-    "build:standalone": "next build && node scripts/package-standalone.mjs",
+    "build:standalone": "node scripts/package-standalone.mjs",
     "start:standalone": "node .next/standalone/server.js",
     "db:deploy": "prisma migrate deploy",
     "db:export": "node scripts/export-db.mjs"

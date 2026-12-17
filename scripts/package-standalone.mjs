@@ -10,6 +10,15 @@
  *   deploy/release/ecosystem.config.cjs  ← PM2 config
  */
 import { cpSync, existsSync, rmSync, mkdirSync, copyFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+
+// next build with standalone output switched on (see next.config.ts)
+const build = spawnSync("npx", ["next", "build"], {
+  stdio: "inherit",
+  shell: true,
+  env: { ...process.env, NEXT_STANDALONE: "1" },
+});
+if (build.status !== 0) process.exit(build.status ?? 1);
 
 const SRC = ".next/standalone";
 const OUT = "deploy/release";
