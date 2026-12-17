@@ -1,0 +1,147 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { JobStatus, Prisma } from "@prisma/client";
+import { Plus } from "lucide-react";
+import { FilterBar } from "@/components/shell/filter-bar";
+import { Pager } from "@/components/shell/pager";
+import { EmptyState, PageHeader, ProgressBar, StatusPill } from "@/components/shell/ui";
+import { ViewAsSelect } from "@/components/shell/view-as-select";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { prisma } from "@/lib/db";
+import { marginOf } from "@/lib/domain/metrics";
+import { formatPct, formatThb, num } from "@/lib/domain/money";
+import { JOB_STATUS, fmtDate } from "@/lib/format";
+import { startOfTodayUtc } from "@/lib/notifications";
+import { pageScope, sp, type SearchParams } from "@/lib/page-scope";
+import { ownerWhere } from "@/lib/scope-core";
+
+export const metadata: Metadata = { title: "งาน / Orders" };
+const PER_PAGE = 50;
+
+export default async function JobsPage({ searchParams }: { searchParams: SearchParams }) {
+  const { subject, mgmt, engineers, params } = await pageScope(searchParams);
+  const q = sp(params.q), company = sp(params.company), status = sp(params.status), owner = sp(params.owner), year = sp(params.year);
+  const page = Math.max(1, Number(sp(params.page)) || 1);
+  const today = startOfTodayUtc();
+
+  const where: Prisma.JobWhereInput = { ...ownerWhere(subject) };
+  if (mgmt && !subject && owner) where.ownerId = owner === "none" ? null : owner;
+  if (company) where.company = { code: company };
+  if (status === "OVERDUE") Object.assign(where, { status: { in: ["NEW", "IN_PROGRESS"] }, dueDate: { lt: today } });
+  else if (status === "OPEN") where.status = { in: ["NEW", "IN_PROGRESS"] };
+  else if (status) where.status = status as JobStatus;
+  if (year) where.poDate = { gte: new Date(Date.UTC(+year, 0, 1)), lt: new Date(Date.UTC(+year + 1, 0, 1)) };
+  if (q) where.OR = [{ title: { contains: q } }, { poNumber: { contains: q } }, { customer: { name: { contains: q } } }, { statusNote: { contains: q } }];
+
+  const [companies, total, jobs, sum] = await Promise.all([
+    prisma.company.findMany({ orderBy: { code: "asc" } }),
+    prisma.job.count({ where }),
+    prisma.job.findMany({
+      where,
+      include: { customer: true, company: true, owner: { select: { initials: true } } },
+      orderBy: [{ poDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+      skip: (page - 1) * PER_PAGE,
+      take: PER_PAGE,
+    }),
+    prisma.job.aggregate({ where, _sum: { value: true } }),
+  ]);
+  const pages = Math.ceil(total / PER_PAGE);
+  const keep = Object.fromEntries(Object.entries(params).filter(([k, v]) => k !== "page" && typeof v === "string")) as Record<string, string>;
+
+  return (
+    <>
+      <PageHeader
+        title="งาน / Orders"
+        description={`${total} งาน · มูลค่ารวม ${formatThb(num(sum._sum.value))} (ก่อน VAT)`}
+        actions={
+          <>
+            {mgmt && <ViewAsSelect engineers={engineers} value={subject} />}
+            <Button asChild className="h-9">
+              <Link href="/jobs/new">
+                <Plus className="size-4" aria-hidden /> งานใหม่
+              </Link>
+            </Button>
+          </>
+        }
+      />
+      <FilterBar
+        searchPlaceholder="ค้นหา PO, ลูกค้า, ชื่องาน…"
+        filters={[
+          { name: "company", label: "บริษัท", options: companies.map((c) => ({ value: c.code, label: c.name })) },
+          {
+            name: "status",
+            label: "สถานะ",
+            options: [
+              { value: "OPEN", label: "ยังไม่ปิด (New + In progress)" },
+              { value: "OVERDUE", label: "ล่าช้า" },
+              ...Object.entries(JOB_STATUS).map(([v, s]) => ({ value: v, label: s.label })),
+            ],
+          },
+          ...(mgmt && !subject
+            ? [{ name: "owner", label: "ผู้รับผิดชอบ", options: [{ value: "none", label: "ยังไม่ระบุ" }, ...engineers.map((e) => ({ value: e.id, label: e.initials }))] }]
+            : []),
+          { name: "year", label: "ปี", options: ["2027", "2026", "2025"].map((y) => ({ value: y, label: y })) },
+        ]}
+      />
+      {jobs.length === 0 ? (
+        <EmptyState title="ไม่พบงาน" hint="ลองเปลี่ยนตัวกรอง หรือสร้างงานใหม่" />
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-4">งาน</TableHead>
+                <TableHead>ลูกค้า</TableHead>
+                <TableHead className="text-right">มูลค่า</TableHead>
+                <TableHead className="text-right">Margin</TableHead>
+                <TableHead className="w-32">ความคืบหน้า</TableHead>
+                <TableHead>กำหนดส่ง</TableHead>
+                <TableHead>สถานะ</TableHead>
+                <TableHead className="pr-4">ผู้รับผิดชอบ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {jobs.map((j) => {
+                const late = j.dueDate && j.dueDate < today && (j.status === "NEW" || j.status === "IN_PROGRESS");
+                const m = marginOf(num(j.value), j.cost == null ? null : num(j.cost));
+                return (
+                  <TableRow key={j.id}>
+                    <TableCell className="max-w-[320px] pl-4">
+                      <Link href={`/jobs/${j.id}`} className="block truncate font-medium hover:underline">
+                        {j.title}
+                      </Link>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {j.company.code} · {j.poNumber || "ไม่มีเลข PO"} · {fmtDate(j.poDate)}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-[160px] truncate">{j.customer.name}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatThb(num(j.value))}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {m.marginPct == null ? <span className="text-muted-foreground">—</span> : formatPct(m.marginPct)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <ProgressBar value={j.progress} tone={j.progress >= 100 ? "good" : "info"} />
+                        <span className="w-9 text-right text-xs tabular-nums">{j.progress}%</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className={late ? "font-medium text-danger" : ""}>{fmtDate(j.dueDate)}</TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <StatusPill tone={late ? "bad" : JOB_STATUS[j.status].tone}>{late ? "ล่าช้า" : JOB_STATUS[j.status].label}</StatusPill>
+                        {j.urgent && <StatusPill tone="bad">ด่วน</StatusPill>}
+                      </div>
+                    </TableCell>
+                    <TableCell className="pr-4">{j.owner?.initials ?? <span className="text-warning">ยังไม่ระบุ</span>}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+      <Pager page={page} pages={pages} total={total} base="/jobs" params={keep} />
+    </>
+  );
+}

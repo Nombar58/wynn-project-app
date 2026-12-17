@@ -1,0 +1,135 @@
+import "server-only";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { AccessDenied, assertCanAccess, assertManagement, isManagement, ownerWhere, resolveSubject, type Viewer } from "@/lib/scope-core";
+import { money, optDate, optId, optMoney } from "@/lib/validation/common";
+
+export const JobSchema = z
+  .object({
+    companyId: z.string().min(1, "เลือกบริษัท"),
+    customerName: z.string().trim().min(1, "กรอกชื่อลูกค้า").max(190),
+    ownerId: optId,
+    poNumber: z.string().trim().max(190).default(""),
+    title: z.string().trim().min(1, "กรอกชื่องาน").max(190),
+    poDate: optDate,
+    value: money,
+    cost: optMoney,
+    status: z.enum(["NEW", "IN_PROGRESS", "DELIVERED", "BILLED", "PAID", "CANCELLED"]),
+    progress: z.coerce.number().int().min(0, "0–100").max(100, "0–100"),
+    startDate: optDate,
+    dueDate: optDate,
+    statusNote: z.string().max(1000).default(""),
+    urgent: z.union([z.boolean(), z.literal("on"), z.literal("")]).transform((v) => v === true || v === "on").default(false),
+  })
+  .refine((j) => !j.startDate || !j.dueDate || j.dueDate >= j.startDate, { path: ["dueDate"], message: "วันกำหนดส่งต้องไม่ก่อนวันเริ่ม" });
+export type JobInput = z.input<typeof JobSchema>;
+
+export const MilestoneSchema = z.object({
+  name: z.string().trim().min(1, "กรอกชื่อ").max(190),
+  plannedDate: optDate,
+  actualDate: optDate,
+  done: z.union([z.boolean(), z.literal("on"), z.literal("")]).transform((v) => v === true || v === "on").default(false),
+});
+export const InstallmentSchema = z.object({
+  label: z.string().trim().min(1, "กรอกชื่องวด").max(190),
+  amount: money,
+  invoiceDate: optDate,
+  dueDate: optDate,
+  paidDate: optDate,
+  status: z.enum(["PLANNED", "INVOICED", "PAID"]),
+});
+
+async function customerIdFor(name: string) {
+  return (await prisma.customer.upsert({ where: { name }, create: { name }, update: {} })).id;
+}
+
+async function loadOwned(viewer: Viewer, jobId: string) {
+  const job = await prisma.job.findUnique({ where: { id: jobId }, select: { id: true, ownerId: true } });
+  if (!job) throw new AccessDenied();
+  assertCanAccess(viewer, job.ownerId);
+  return job;
+}
+
+function toData(viewer: Viewer, j: z.output<typeof JobSchema>) {
+  const { customerName: _c, ownerId, ...rest } = j;
+  return {
+    ...rest,
+    ownerId: isManagement(viewer) ? ownerId : viewer.id,
+    completedDate: j.status === "PAID" || j.status === "DELIVERED" || j.status === "BILLED" ? (j.dueDate ?? null) : null,
+  };
+}
+
+export async function createJob(viewer: Viewer, input: JobInput) {
+  const j = JobSchema.parse(input);
+  return prisma.job.create({ data: { ...toData(viewer, j), customerId: await customerIdFor(j.customerName) } });
+}
+
+export async function updateJob(viewer: Viewer, id: string, input: JobInput) {
+  await loadOwned(viewer, id);
+  const j = JobSchema.parse(input);
+  const data = toData(viewer, j);
+  return prisma.job.update({ where: { id }, data: { ...data, completedDate: undefined, customerId: await customerIdFor(j.customerName) } });
+}
+
+export async function deleteJob(viewer: Viewer, id: string) {
+  await loadOwned(viewer, id);
+  await prisma.job.delete({ where: { id } });
+}
+
+export async function assignOwner(viewer: Viewer, jobId: string, ownerId: string | null) {
+  assertManagement(viewer);
+  await prisma.job.update({ where: { id: jobId }, data: { ownerId } });
+}
+
+export async function getJobForViewer(viewer: Viewer, id: string) {
+  const job = await prisma.job.findUnique({
+    where: { id },
+    include: {
+      company: true,
+      customer: true,
+      owner: { select: { id: true, name: true, initials: true } },
+      milestones: { orderBy: [{ sort: "asc" }, { plannedDate: "asc" }] },
+      installments: { orderBy: [{ dueDate: "asc" }] },
+      quotation: { select: { id: true, quoteNumber: true } },
+    },
+  });
+  if (!job) return null;
+  if (resolveSubject(viewer) && job.ownerId !== viewer.id) return null;
+  return job;
+}
+
+export async function saveMilestone(viewer: Viewer, jobId: string, input: z.input<typeof MilestoneSchema>, id?: string) {
+  await loadOwned(viewer, jobId);
+  const m = MilestoneSchema.parse(input);
+  if (id) {
+    const r = await prisma.milestone.updateMany({ where: { id, jobId }, data: m });
+    if (!r.count) throw new AccessDenied();
+    return;
+  }
+  const sort = await prisma.milestone.count({ where: { jobId } });
+  await prisma.milestone.create({ data: { ...m, jobId, sort } });
+}
+
+export async function deleteMilestone(viewer: Viewer, jobId: string, id: string) {
+  await loadOwned(viewer, jobId);
+  await prisma.milestone.deleteMany({ where: { id, jobId } });
+}
+
+export async function saveInstallment(viewer: Viewer, jobId: string, input: z.input<typeof InstallmentSchema>, id?: string) {
+  await loadOwned(viewer, jobId);
+  const i = InstallmentSchema.parse(input);
+  const data = { ...i, paidDate: i.status === "PAID" ? (i.paidDate ?? i.dueDate ?? new Date()) : i.paidDate };
+  if (id) {
+    const r = await prisma.billingInstallment.updateMany({ where: { id, jobId }, data });
+    if (!r.count) throw new AccessDenied();
+    return;
+  }
+  await prisma.billingInstallment.create({ data: { ...data, jobId } });
+}
+
+export async function deleteInstallment(viewer: Viewer, jobId: string, id: string) {
+  await loadOwned(viewer, jobId);
+  await prisma.billingInstallment.deleteMany({ where: { id, jobId } });
+}
+
+export { ownerWhere };

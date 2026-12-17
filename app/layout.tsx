@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="th" suppressHydrationWarning>
-      <body className={`${plexThai.variable} ${plexMono.variable} antialiased`}>
+    <html lang="th" suppressHydrationWarning className={`${plexThai.variable} ${plexMono.variable}`}>
+      <body className="antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>
