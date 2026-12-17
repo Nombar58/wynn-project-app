@@ -1,0 +1,129 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AlertTriangle, Banknote, CalendarClock, Wallet } from "lucide-react";
+import { MonthChart } from "@/components/charts/charts";
+import { EmptyState, KpiCard, PageHeader, Panel, StatusPill } from "@/components/shell/ui";
+import { ViewAsSelect } from "@/components/shell/view-as-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { prisma } from "@/lib/db";
+import { cashflowByMonth, monthKey } from "@/lib/domain/metrics";
+import { formatThb, num } from "@/lib/domain/money";
+import { fmtDate } from "@/lib/format";
+import { startOfTodayUtc } from "@/lib/notifications";
+import { pageScope, type SearchParams } from "@/lib/page-scope";
+import { ownerWhere } from "@/lib/scope-core";
+
+export const metadata: Metadata = { title: "Cash Flow" };
+const DAY = 86_400_000;
+
+export default async function CashflowPage({ searchParams }: { searchParams: SearchParams }) {
+  const { subject, mgmt, engineers } = await pageScope(searchParams);
+  const today = startOfTodayUtc();
+  const own = ownerWhere(subject);
+
+  const [inst, openJobs] = await Promise.all([
+    prisma.billingInstallment.findMany({
+      where: { job: own },
+      include: { job: { select: { id: true, title: true, customer: { select: { name: true } }, owner: { select: { initials: true } } } } },
+      orderBy: { dueDate: "asc" },
+    }),
+    prisma.job.findMany({
+      where: { ...own, status: { in: ["NEW", "IN_PROGRESS", "DELIVERED", "BILLED"] } },
+      select: { id: true, title: true, value: true, vat: true, customer: { select: { name: true } }, installments: { select: { amount: true } } },
+    }),
+  ]);
+
+  const rows = inst.map((i) => ({ ...i, amt: num(i.amount) }));
+  const unpaid = rows.filter((i) => i.status !== "PAID");
+  const overdue = unpaid.filter((i) => i.dueDate && i.dueDate < today);
+  const within = (days: number) => unpaid.filter((i) => i.dueDate && i.dueDate >= today && i.dueDate.getTime() < today.getTime() + days * DAY).reduce((a, i) => a + i.amt, 0);
+  const sum = (xs: { amt: number }[]) => xs.reduce((a, i) => a + i.amt, 0);
+  const receivedThisMonth = rows.filter((i) => i.status === "PAID" && i.paidDate && monthKey(i.paidDate) === monthKey(today));
+
+  const chartFrom = monthKey(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 5, 1)));
+  const chartTo = monthKey(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 6, 1)));
+  const monthly = cashflowByMonth(rows.map((i) => ({ amount: i.amt, dueDate: i.dueDate, paidDate: i.status === "PAID" ? i.paidDate : null }))).filter((m) => m.month >= chartFrom && m.month <= chartTo);
+
+  const unscheduled = openJobs
+    .map((j) => ({ ...j, gap: num(j.value) + num(j.vat) - j.installments.reduce((a, x) => a + num(x.amount), 0) }))
+    .filter((j) => j.gap > 1)
+    .sort((a, b) => b.gap - a.gap);
+
+  return (
+    <>
+      <PageHeader title="Cash Flow" description="กระแสเงินสดรับจากงวดวางบิลของแต่ละงาน (รวม VAT)" actions={mgmt && <ViewAsSelect engineers={engineers} value={subject} />} />
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard title="ค้างรับเลยกำหนด" icon={AlertTriangle} value={formatThb(sum(overdue), { compact: true })} badge={overdue.length ? <StatusPill tone="bad">{overdue.length} งวด</StatusPill> : <StatusPill tone="good">ไม่มี</StatusPill>} />
+        <KpiCard title="เข้าใน 30 วัน" icon={CalendarClock} value={formatThb(within(30), { compact: true })} footer={<><span>60 วัน {formatThb(within(60), { compact: true })}</span><span>90 วัน {formatThb(within(90), { compact: true })}</span></>} />
+        <KpiCard title="รับแล้วเดือนนี้" icon={Wallet} value={formatThb(sum(receivedThisMonth), { compact: true })} />
+        <KpiCard title="ยังไม่ได้วางงวดเก็บเงิน" icon={Banknote} value={formatThb(unscheduled.reduce((a, j) => a + j.gap, 0), { compact: true })} footer={<span>{unscheduled.length} งานที่ยังเปิดอยู่</span>} />
+      </div>
+
+      <Panel title="คาดว่าจะได้รับ vs รับจริง" description="ตามวันครบกำหนด / วันที่รับเงินจริง" icon={Banknote}>
+        {monthly.length ? (
+          <MonthChart
+            data={monthly}
+            series={[
+              { key: "expected", label: "ครบกำหนดรับ", color: "var(--chart-1)" },
+              { key: "received", label: "รับจริง", color: "var(--chart-2)" },
+            ]}
+          />
+        ) : (
+          <EmptyState title="ยังไม่มีงวดวางบิล" hint="เพิ่มงวดวางบิลในหน้ารายละเอียดงาน (แท็บ “วางบิล & Cash Flow”) เพื่อให้กราฟนี้แสดงข้อมูล" />
+        )}
+      </Panel>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Panel title="ค้างรับ & กำลังจะครบกำหนด" description="งวดที่ยังไม่ได้รับเงิน" icon={CalendarClock}>
+          {unpaid.length === 0 ? (
+            <EmptyState title="ไม่มีงวดค้างรับ" />
+          ) : (
+            <div className="-mx-5 overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="pl-5">งาน / งวด</TableHead>
+                    <TableHead>ครบกำหนด</TableHead>
+                    <TableHead className="pr-5 text-right">จำนวนเงิน</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {unpaid.slice(0, 15).map((i) => {
+                    const late = i.dueDate && i.dueDate < today;
+                    return (
+                      <TableRow key={i.id}>
+                        <TableCell className="max-w-[280px] pl-5">
+                          <Link href={`/jobs/${i.job.id}?tab=billing`} className="block truncate font-medium hover:underline">{i.job.title}</Link>
+                          <div className="truncate text-xs text-muted-foreground">{i.label} · {i.job.customer.name} {i.job.owner && `· ${i.job.owner.initials}`}</div>
+                        </TableCell>
+                        <TableCell className={late ? "font-medium text-danger" : ""}>{fmtDate(i.dueDate)}</TableCell>
+                        <TableCell className="pr-5 text-right tabular-nums">{formatThb(i.amt)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </Panel>
+        <Panel title="งานที่ยังไม่ได้วางงวดเก็บเงิน" description="มูลค่างาน (รวม VAT) − งวดที่วางแผนไว้" icon={Banknote}>
+          {unscheduled.length === 0 ? (
+            <EmptyState title="ทุกงานวางแผนเก็บเงินครบแล้ว" />
+          ) : (
+            <ul className="divide-y">
+              {unscheduled.slice(0, 12).map((j) => (
+                <li key={j.id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <Link href={`/jobs/${j.id}?tab=billing`} className="block truncate text-sm font-medium hover:underline">{j.title}</Link>
+                    <div className="truncate text-xs text-muted-foreground">{j.customer.name}</div>
+                  </div>
+                  <span className="text-sm tabular-nums">{formatThb(j.gap, { compact: true })}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+    </>
+  );
+}
