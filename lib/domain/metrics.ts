@@ -1,0 +1,59 @@
+export type AchievementStatus = "ตามแผน" | "ต้องเร่งรัด" | "ต่ำกว่าเป้า";
+
+export function marginOf(value: number, cost: number | null | undefined) {
+  if (cost == null) return { margin: null, marginPct: null } as const;
+  const margin = value - cost;
+  return { margin, marginPct: value > 0 ? margin / value : null };
+}
+
+/** Target × elapsed fraction of `year` as of `asOf` (clamped to 0..target). */
+export function prorated(target: number, asOf: Date, year: number): number {
+  const start = Date.UTC(year, 0, 1);
+  const end = Date.UTC(year + 1, 0, 1);
+  const t = asOf.getTime();
+  if (t < start) return 0;
+  if (t >= end) return target;
+  // count the current day as elapsed
+  const elapsed = Math.min(end, t + 86_400_000) - start;
+  return (target * elapsed) / (end - start);
+}
+
+export function achievementStatus(actual: number, proratedTarget: number): AchievementStatus {
+  if (proratedTarget <= 0) return "ตามแผน";
+  const r = actual / proratedTarget;
+  if (r >= 1) return "ตามแผน";
+  if (r >= 0.5) return "ต้องเร่งรัด";
+  return "ต่ำกว่าเป้า";
+}
+
+export function monthKey(d: Date): string {
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function weightedPipeline(
+  quotes: { value: number; probability: number; expectedClose: Date | null; status: string }[],
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const q of quotes) {
+    if (q.status !== "OPEN" || !q.expectedClose) continue;
+    const k = monthKey(q.expectedClose);
+    out.set(k, (out.get(k) ?? 0) + (q.value * q.probability) / 100);
+  }
+  return out;
+}
+
+export function cashflowByMonth(
+  inst: { amount: number; dueDate: Date | null; paidDate: Date | null }[],
+): { month: string; expected: number; received: number }[] {
+  const m = new Map<string, { month: string; expected: number; received: number }>();
+  const get = (k: string) => {
+    let r = m.get(k);
+    if (!r) m.set(k, (r = { month: k, expected: 0, received: 0 }));
+    return r;
+  };
+  for (const i of inst) {
+    if (i.dueDate) get(monthKey(i.dueDate)).expected += i.amount;
+    if (i.paidDate) get(monthKey(i.paidDate)).received += i.amount;
+  }
+  return [...m.values()].sort((a, b) => a.month.localeCompare(b.month));
+}

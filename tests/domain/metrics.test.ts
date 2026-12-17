@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { formatThb, parseThb } from "@/lib/domain/money";
+import {
+  achievementStatus,
+  cashflowByMonth,
+  marginOf,
+  prorated,
+  weightedPipeline,
+} from "@/lib/domain/metrics";
+
+describe("money", () => {
+  it("parses sheet number formats", () => {
+    expect(parseThb("  1,684,200.00 ")).toBe(1684200);
+    expect(parseThb("-3,277,240.00")).toBe(-3277240);
+    expect(parseThb("  -   ")).toBeNull();
+    expect(parseThb("")).toBeNull();
+  });
+  it("formats THB", () => {
+    expect(formatThb(1684200)).toBe("฿1,684,200");
+    expect(formatThb(1684200, { compact: true })).toBe("฿1.68M");
+  });
+});
+
+describe("margin", () => {
+  it("never yields NaN", () => {
+    expect(marginOf(0, 0)).toEqual({ margin: 0, marginPct: null });
+    expect(marginOf(1000, null)).toEqual({ margin: null, marginPct: null });
+    expect(marginOf(1000, 750).marginPct).toBeCloseTo(0.25);
+  });
+});
+
+describe("achievement", () => {
+  it("labels like the sheet", () => {
+    expect(achievementStatus(110.92, 100)).toBe("ตามแผน");
+    expect(achievementStatus(57.45, 100)).toBe("ต้องเร่งรัด");
+    expect(achievementStatus(17.05, 100)).toBe("ต่ำกว่าเป้า");
+  });
+  it("prorates by elapsed year", () => {
+    expect(prorated(365, new Date(Date.UTC(2026, 0, 1)), 2026)).toBeCloseTo(1, 0);
+    expect(prorated(100, new Date(Date.UTC(2027, 5, 1)), 2026)).toBe(100);
+    expect(prorated(100, new Date(Date.UTC(2025, 5, 1)), 2026)).toBe(0);
+  });
+});
+
+describe("pipeline & cash", () => {
+  it("weights only OPEN quotes by close month", () => {
+    const m = weightedPipeline([
+      { value: 5_400_000, probability: 40, expectedClose: new Date("2026-12-31"), status: "OPEN" },
+      { value: 1, probability: 100, expectedClose: new Date("2026-12-01"), status: "WON" },
+    ]);
+    expect(m.get("2026-12")).toBe(2_160_000);
+  });
+  it("buckets expected vs received", () => {
+    const r = cashflowByMonth([
+      { amount: 100, dueDate: new Date("2026-12-10"), paidDate: null },
+      { amount: 50, dueDate: new Date("2026-11-10"), paidDate: new Date("2026-12-02") },
+    ]);
+    expect(r).toEqual([
+      { month: "2026-11", expected: 50, received: 0 },
+      { month: "2026-12", expected: 100, received: 50 },
+    ]);
+  });
+});
