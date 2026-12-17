@@ -1,0 +1,33 @@
+import type { Role } from "@prisma/client";
+
+export type Viewer = { id: string; role: Role; name: string; initials: string };
+
+export class AccessDenied extends Error {
+  constructor() {
+    super("Not found");
+  }
+}
+
+export const isManagement = (v: Viewer) => v.role === "MANAGEMENT";
+
+/** Whose data to show: null = everyone (Management only). Sale Eng. are always pinned to themselves. */
+export function resolveSubject(viewer: Viewer, asUserId?: string | null): string | null {
+  if (!isManagement(viewer)) return viewer.id;
+  return asUserId || null;
+}
+
+export function ownerWhere(subject: string | null): { ownerId?: string } {
+  return subject ? { ownerId: subject } : {};
+}
+
+export function canAccess(viewer: Viewer, ownerId: string | null | undefined): boolean {
+  return isManagement(viewer) || (!!ownerId && ownerId === viewer.id);
+}
+
+export function assertCanAccess(viewer: Viewer, ownerId: string | null | undefined): void {
+  if (!canAccess(viewer, ownerId)) throw new AccessDenied();
+}
+
+export function assertManagement(viewer: Viewer): void {
+  if (!isManagement(viewer)) throw new AccessDenied();
+}
