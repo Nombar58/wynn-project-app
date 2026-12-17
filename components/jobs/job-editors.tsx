@@ -292,7 +292,7 @@ export function Installments({ jobId, items, editable, remaining, today }: { job
               <tr className="border-b text-left text-xs text-muted-foreground">
                 <th className="py-2 font-medium">งวด</th>
                 <th className="py-2 text-right font-medium">จำนวนเงิน</th>
-                <th className="py-2 font-medium">วางบิล</th>
+                <th className="py-2 pl-4 font-medium">วางบิล</th>
                 <th className="py-2 font-medium">ครบกำหนด</th>
                 <th className="py-2 font-medium">รับเงิน</th>
                 <th className="py-2 font-medium">สถานะ</th>
@@ -306,7 +306,7 @@ export function Installments({ jobId, items, editable, remaining, today }: { job
                   <tr key={i.id} className="border-b last:border-0">
                     <td className="py-2">{i.label}</td>
                     <td className="py-2 text-right tabular-nums">{formatThb(i.amount)}</td>
-                    <td className="py-2">{fmtDate(i.invoiceDate || null)}</td>
+                    <td className="py-2 pl-4">{fmtDate(i.invoiceDate || null)}</td>
                     <td className={`py-2 ${late ? "font-medium text-danger" : ""}`}>{fmtDate(i.dueDate || null)}</td>
                     <td className="py-2">{fmtDate(i.paidDate || null)}</td>
                     <td className="py-2">

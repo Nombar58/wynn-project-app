@@ -51,7 +51,8 @@ async function loadOwned(viewer: Viewer, jobId: string) {
 }
 
 function toData(viewer: Viewer, j: z.output<typeof JobSchema>) {
-  const { customerName: _c, ownerId, ...rest } = j;
+  const { ownerId, ...rest } = j;
+  delete (rest as Partial<typeof rest>).customerName;
   return {
     ...rest,
     ownerId: isManagement(viewer) ? ownerId : viewer.id,

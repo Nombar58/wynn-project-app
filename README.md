@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wynn Sales Tracker
 
-## Getting Started
+ระบบติดตามยอดขาย งาน Timeline Forecast และ Cash Flow — แทนแบบบันทึกการประชุมติดตามยอดขายประจำเดือน (Google Sheet)
 
-First, run the development server:
+- **Management** เห็นทุกบริษัท/ทุกงาน, ดูแดชบอร์ดของ Sale Eng. แต่ละคนได้ (ตัวเลือก “ดูมุมมองของ”), ตั้งค่าผู้ใช้และเป้าหมาย
+- **Sale Engineer** เห็นเฉพาะงาน ใบเสนอราคา และ Action ที่ตัวเองรับผิดชอบ (บังคับที่ฝั่ง Server)
+- ธีมสว่าง / มืด / ตามระบบ · แจ้งเตือนรายคน (งานล่าช้า, ใกล้กำหนด, รับเงิน, ใบเสนอราคาเลยวันคาดปิด, Action Plan, ยอดต่ำกว่าเป้า)
+
+Stack: Next.js 15 (App Router, Server Actions) · Prisma 6 · MySQL 8 · Tailwind 4 + shadcn/ui · Recharts
+
+## ติดตั้ง
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env          # แก้ DATABASE_URL, SESSION_SECRET, CRON_SECRET
+npx prisma migrate deploy
+npx prisma db seed            # นำเข้าข้อมูลจาก data/seed/*.csv (ล้างข้อมูลเดิมทั้งหมด!)
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ผู้ใช้เริ่มต้น (รหัสผ่าน `changeme123` — ระบบบังคับเปลี่ยนเมื่อเข้าครั้งแรก):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Role | Email |
+|---|---|
+| Management | `admin@wynn.local` |
+| Sale Engineer | `pt@`, `cs@`, `jn@`, `cp@`, `rp@`, `pp@`, `ns@wynn.local` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### MySQL บนเครื่องนี้ (dev)
 
-## Learn More
+ติดตั้งจาก ZIP ที่ `C:\Users\Nombar\mysql` (ไม่ได้ลงเป็น Windows service) — เริ่มเซิร์ฟเวอร์ด้วย:
 
-To learn more about Next.js, take a look at the following resources:
+```powershell
+C:\Users\Nombar\mysql\mysql-8.4.9-winx64\bin\mysqld.exe --defaults-file=C:\Users\Nombar\mysql\my.ini --console
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## แจ้งเตือน
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+สร้างอัตโนมัติไม่เกินชั่วโมงละครั้งเมื่อมีผู้ใช้เปิดแอป หรือเรียกจาก cron รายวัน:
 
-## Deploy on Vercel
+```bash
+curl -X POST -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/notifications
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## ข้อมูลที่นำเข้าจาก Sheet
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- แท็บ WYNN / SMOR / SCC / MOTO → งาน (PO) — ยอดรวมตรงกับ Sheet ทุกบริษัท
+- แท็บบันทึกประชุม → ผู้รับผิดชอบ สถานะ วันกำหนด (§2), ใบเสนอราคา (§3.1), % ก้าวหน้า (§4), ปัญหา/Action (§5)
+- PO ที่ไม่อยู่ในรายการ Order คงค้างของที่ประชุม ถูกนำเข้าเป็น “รับเงินแล้ว”
+- Sheet ไม่มี **ต้นทุน** และ **งวดวางบิล** → Margin และ Cash Flow จะแสดงเมื่อกรอกข้อมูลในหน้างาน
+
+## ทดสอบ
+
+```bash
+npm test          # Vitest (ต้องมี MySQL ที่ seed แล้ว)
+npm run build
+```

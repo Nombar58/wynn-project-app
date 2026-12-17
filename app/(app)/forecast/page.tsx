@@ -19,7 +19,7 @@ export default async function ForecastPage({ searchParams }: { searchParams: Sea
   const today = startOfTodayUtc();
   const year = today.getUTCFullYear();
   const own = ownerWhere(subject);
-  const yStart = new Date(Date.UTC(year, 0, 1)), yEnd = new Date(Date.UTC(year + 1, 0, 1));
+  const yStart = new Date(Date.UTC(year, 0, 1));
   // rolling: this year + next 6 months
   const horizonEnd = new Date(Date.UTC(year, today.getUTCMonth() + 7, 1));
 

@@ -8,7 +8,6 @@ import { prisma } from "@/lib/db";
 import { fmtDate, toInputDate } from "@/lib/format";
 import { startOfTodayUtc } from "@/lib/notifications";
 import { pageScope, sp, type SearchParams } from "@/lib/page-scope";
-import { ownerWhere } from "@/lib/scope-core";
 import { jobFormOptions } from "../jobs/form-options";
 
 export const metadata: Metadata = { title: "ปัญหา & Action" };
