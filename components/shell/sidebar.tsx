@@ -14,7 +14,7 @@ export function SidebarContent({ user, onNavigate }: { user: ShellUser; onNaviga
   const isMgmt = user.role === "MANAGEMENT";
   return (
     <div className="flex h-full flex-col">
-      <Link href="/" onClick={onNavigate} className="flex flex-col justify-center gap-1 px-4 pt-4 pb-2" aria-label="Wynn Seger Corporation · Sales Tracker หน้าหลัก">
+      <Link href="/" onClick={onNavigate} className="flex flex-col items-start justify-center gap-1 px-4 pt-4 pb-2" aria-label="Wynn Seger Corporation · Sales Tracker หน้าหลัก">
         <BrandLogo className="h-9" priority />
         <span className="pl-0.5 text-[11px] font-medium tracking-wide text-muted-foreground">SALES TRACKER</span>
       </Link>
