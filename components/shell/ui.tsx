@@ -37,7 +37,7 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("rounded-2xl border bg-card text-card-foreground", className)}>
+    <section className={cn("min-w-0 rounded-2xl border bg-card text-card-foreground", className)}>
       {(title || actions) && (
         <div className="flex items-start justify-between gap-3 px-5 pt-4">
           <div className="flex items-start gap-3">

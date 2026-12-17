@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NAV } from "./nav";
+import { BrandLogo } from "./brand-logo";
 import { UserMenu } from "./user-menu";
 
 export type ShellUser = { name: string; initials: string; role: "MANAGEMENT" | "SALE_ENGINEER" };
@@ -14,15 +14,10 @@ export function SidebarContent({ user, onNavigate }: { user: ShellUser; onNaviga
   const isMgmt = user.role === "MANAGEMENT";
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center gap-2.5 px-4">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <BarChart3 className="size-4" aria-hidden />
-        </div>
-        <div className="leading-tight">
-          <div className="text-sm font-semibold">Wynn Group</div>
-          <div className="text-xs text-muted-foreground">Sales Tracker</div>
-        </div>
-      </div>
+      <Link href="/" onClick={onNavigate} className="flex flex-col justify-center gap-1 px-4 pt-4 pb-2" aria-label="Wynn Seger Corporation · Sales Tracker หน้าหลัก">
+        <BrandLogo className="h-9" priority />
+        <span className="pl-0.5 text-[11px] font-medium tracking-wide text-muted-foreground">SALES TRACKER</span>
+      </Link>
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3" aria-label="เมนูหลัก">
         {NAV.map((g) => {
           const items = g.items.filter((i) => !i.managementOnly || isMgmt);

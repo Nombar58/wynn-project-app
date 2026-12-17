@@ -13,7 +13,7 @@ const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
-  title: { default: "Wynn Sales Tracker", template: "%s · Wynn Sales Tracker" },
+  title: { default: "Wynn Seger Sales Tracker", template: "%s · Wynn Seger Sales Tracker" },
   description: "ติดตามยอดขาย งาน และกระแสเงินสด",
 };
 

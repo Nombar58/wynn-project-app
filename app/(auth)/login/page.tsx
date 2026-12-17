@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { BarChart3 } from "lucide-react";
 import { getViewerOrNull } from "@/lib/auth/session";
+import { BrandLogo } from "@/components/shell/brand-logo";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { LoginForm } from "./login-form";
 
@@ -16,11 +16,9 @@ export default async function LoginPage() {
       </div>
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <BarChart3 className="size-5" aria-hidden />
-          </div>
+          <BrandLogo className="h-16" priority />
           <div>
-            <h1 className="text-xl font-semibold">Wynn Sales Tracker</h1>
+            <h1 className="text-xl font-semibold">Sales Tracker</h1>
             <p className="text-sm text-muted-foreground">ระบบติดตามยอดขายและงานโครงการ</p>
           </div>
         </div>
