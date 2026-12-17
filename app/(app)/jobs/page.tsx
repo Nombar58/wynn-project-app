@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { JobStatus, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { Plus } from "lucide-react";
 import { FilterBar } from "@/components/shell/filter-bar";
 import { Pager } from "@/components/shell/pager";
@@ -15,26 +15,27 @@ import { JOB_STATUS, fmtDate } from "@/lib/format";
 import { startOfTodayUtc } from "@/lib/notifications";
 import { pageScope, sp, type SearchParams } from "@/lib/page-scope";
 import { ownerWhere } from "@/lib/scope-core";
+import { jobStatusWhere } from "@/lib/jobs/filters";
+import { jobYears } from "@/lib/queries/customers";
 
 export const metadata: Metadata = { title: "งาน / Orders" };
 const PER_PAGE = 50;
 
 export default async function JobsPage({ searchParams }: { searchParams: SearchParams }) {
   const { subject, mgmt, engineers, params } = await pageScope(searchParams);
-  const q = sp(params.q), company = sp(params.company), status = sp(params.status), owner = sp(params.owner), year = sp(params.year);
+  const q = sp(params.q), company = sp(params.company), status = sp(params.status), owner = sp(params.owner), year = sp(params.year), customer = sp(params.customer);
   const page = Math.max(1, Number(sp(params.page)) || 1);
   const today = startOfTodayUtc();
 
-  const where: Prisma.JobWhereInput = { ...ownerWhere(subject) };
-  if (mgmt && !subject && owner) where.ownerId = owner === "none" ? null : owner;
-  if (company) where.company = { code: company };
-  if (status === "OVERDUE") Object.assign(where, { status: { in: ["NEW", "IN_PROGRESS"] }, dueDate: { lt: today } });
-  else if (status === "OPEN") where.status = { in: ["NEW", "IN_PROGRESS"] };
-  else if (status) where.status = status as JobStatus;
-  if (year) where.poDate = { gte: new Date(Date.UTC(+year, 0, 1)), lt: new Date(Date.UTC(+year + 1, 0, 1)) };
-  if (q) where.OR = [{ title: { contains: q } }, { poNumber: { contains: q } }, { customer: { name: { contains: q } } }, { statusNote: { contains: q } }];
+  const and: Prisma.JobWhereInput[] = [ownerWhere(subject), jobStatusWhere(status, today)];
+  if (mgmt && !subject && owner) and.push({ ownerId: owner === "none" ? null : owner });
+  if (company) and.push({ company: { code: company } });
+  if (customer) and.push({ customerId: customer });
+  if (year) and.push({ poDate: { gte: new Date(Date.UTC(+year, 0, 1)), lt: new Date(Date.UTC(+year + 1, 0, 1)) } });
+  if (q) and.push({ OR: [{ title: { contains: q } }, { poNumber: { contains: q } }, { customer: { name: { contains: q } } }, { statusNote: { contains: q } }] });
+  const where: Prisma.JobWhereInput = { AND: and };
 
-  const [companies, total, jobs, sum] = await Promise.all([
+  const [companies, total, jobs, sum, yearRows] = await Promise.all([
     prisma.company.findMany({ orderBy: { code: "asc" } }),
     prisma.job.count({ where }),
     prisma.job.findMany({
@@ -45,7 +46,10 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
       take: PER_PAGE,
     }),
     prisma.job.aggregate({ where, _sum: { value: true } }),
+    jobYears(),
   ]);
+  const years = yearRows.map(String);
+  const customerName = customer ? (await prisma.customer.findUnique({ where: { id: customer }, select: { name: true } }))?.name : null;
   const pages = Math.ceil(total / PER_PAGE);
   const keep = Object.fromEntries(Object.entries(params).filter(([k, v]) => k !== "page" && typeof v === "string")) as Record<string, string>;
 
@@ -53,7 +57,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
     <>
       <PageHeader
         title="งาน / Orders"
-        description={`${total} งาน · มูลค่ารวม ${formatThb(num(sum._sum.value))} (ก่อน VAT)`}
+        description={`${customerName ? `ลูกค้า ${customerName} · ` : ""}${total} งาน · มูลค่ารวม ${formatThb(num(sum._sum.value))} (ก่อน VAT)`}
         actions={
           <>
             {mgmt && <ViewAsSelect engineers={engineers} value={subject} />}
@@ -74,14 +78,14 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
             label: "สถานะ",
             options: [
               { value: "OPEN", label: "ยังไม่ปิด (New + In progress)" },
-              { value: "OVERDUE", label: "ล่าช้า" },
+              { value: "OVERDUE", label: "ล่าช้า (เลยกำหนดส่ง)" },
               ...Object.entries(JOB_STATUS).map(([v, s]) => ({ value: v, label: s.label })),
             ],
           },
           ...(mgmt && !subject
             ? [{ name: "owner", label: "ผู้รับผิดชอบ", options: [{ value: "none", label: "ยังไม่ระบุ" }, ...engineers.map((e) => ({ value: e.id, label: e.initials }))] }]
             : []),
-          { name: "year", label: "ปี", options: ["2027", "2026", "2025"].map((y) => ({ value: y, label: y })) },
+          { name: "year", label: "ปี", options: years.map((y) => ({ value: y, label: y })) },
         ]}
       />
       {jobs.length === 0 ? (

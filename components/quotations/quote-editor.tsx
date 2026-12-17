@@ -111,8 +111,8 @@ function QuoteForm({ values, opts, close }: { values: QuoteValues; opts: Opts; c
   );
 }
 
-export function QuoteDialog({ values, opts, trigger }: { values?: QuoteValues; opts: Opts; trigger?: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function QuoteDialog({ values, opts, trigger, defaultOpen = false }: { values?: QuoteValues; opts: Opts; trigger?: React.ReactNode; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const blank: QuoteValues = { companyId: "", customerName: "", ownerId: "none", quoteNumber: "", title: "", value: "", quoteDate: new Date().toISOString().slice(0, 10), expectedClose: "", probability: "50", note: "" };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -128,7 +128,7 @@ export function QuoteDialog({ values, opts, trigger }: { values?: QuoteValues; o
   );
 }
 
-export function QuoteRowActions({ values, opts, status }: { values: QuoteValues; opts: Opts; status: string }) {
+export function QuoteRowActions({ values, opts, status, autoOpen = false }: { values: QuoteValues; opts: Opts; status: string; autoOpen?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const set = (s: "OPEN" | "WON" | "LOST") =>
@@ -145,6 +145,7 @@ export function QuoteRowActions({ values, opts, status }: { values: QuoteValues;
       <QuoteDialog
         values={values}
         opts={opts}
+        defaultOpen={autoOpen}
         trigger={
           <Button variant="ghost" size="icon" className="size-8" aria-label="แก้ไข">
             <Pencil className="size-4" aria-hidden />

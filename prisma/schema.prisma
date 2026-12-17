@@ -75,8 +75,17 @@ model Target {
 }
 
 model Customer {
-  id         String      @id @default(cuid())
-  name       String      @unique
+  id          String      @id @default(cuid())
+  name        String      @unique
+  taxId       String?     @db.VarChar(20)
+  industry    String?     @db.VarChar(100)
+  contactName String?     @db.VarChar(190)
+  phone       String?     @db.VarChar(50)
+  email       String?     @db.VarChar(190)
+  address     String?     @db.VarChar(1000)
+  note        String?     @db.VarChar(1000)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @default(now()) @updatedAt
   jobs       Job[]
   quotations Quotation[]
   issues     Issue[]

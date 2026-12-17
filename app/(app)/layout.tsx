@@ -1,6 +1,7 @@
 import { getViewer } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { maybeGenerateNotifications } from "@/lib/notifications";
+import { BottomNav } from "@/components/shell/bottom-nav";
 import { Sidebar } from "@/components/shell/sidebar";
 import { ThemeSync } from "@/components/shell/theme-sync";
 import { Topbar } from "@/components/shell/topbar";
@@ -19,11 +20,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar user={user} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
-          user={user}
           unread={unread}
           items={latest.map((n) => ({ ...n, createdAt: n.createdAt.toISOString() }))}
         />
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 lg:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-6">{children}</main>
+        <BottomNav user={user} unread={unread} />
       </div>
     </div>
   );

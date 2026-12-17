@@ -1,0 +1,51 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { prisma } from "@/lib/db";
+import { DuplicateCustomer, canSeeCustomer, deleteCustomer, saveCustomer } from "@/lib/customers/service";
+import type { Viewer } from "@/lib/scope-core";
+
+let pt: Viewer, cs: Viewer, mgr: Viewer, ptCustomer: string;
+const NAME = "zz-test customer";
+
+describe("customer service", () => {
+  beforeAll(async () => {
+    const u = async (ini: string) => {
+      const r = await prisma.user.findUniqueOrThrow({ where: { initials: ini } });
+      return { id: r.id, role: r.role, name: r.name, initials: r.initials } as Viewer;
+    };
+    [pt, cs, mgr] = await Promise.all([u("PT"), u("CS"), u("MGR")]);
+    ptCustomer = (await prisma.job.findFirstOrThrow({ where: { ownerId: pt.id } })).customerId;
+  });
+  afterAll(async () => {
+    await prisma.customer.deleteMany({ where: { name: { startsWith: "zz-test" } } });
+    await prisma.$disconnect();
+  });
+
+  it("scopes visibility to customers the engineer works with", async () => {
+    expect(await canSeeCustomer(mgr, ptCustomer)).toBe(true);
+    expect(await canSeeCustomer(pt, ptCustomer)).toBe(true);
+    const csOnly = await prisma.customer.findFirst({ where: { jobs: { some: {}, none: { ownerId: pt.id } }, quotations: { none: { ownerId: pt.id } } } });
+    if (csOnly) {
+      expect(await canSeeCustomer(pt, csOnly.id)).toBe(false);
+      await expect(saveCustomer(pt, { name: csOnly.name }, csOnly.id)).rejects.toThrow();
+    }
+  });
+
+  it("creates, rejects duplicates and validates email", async () => {
+    const c = await saveCustomer(cs, { name: NAME, phone: " 02-000 ", email: "" });
+    expect(c.phone).toBe("02-000");
+    expect(c.email).toBeNull();
+    await expect(saveCustomer(mgr, { name: NAME })).rejects.toBeInstanceOf(DuplicateCustomer);
+    await expect(saveCustomer(mgr, { name: "zz-test 2", email: "nope" })).rejects.toThrow();
+  });
+
+  it("only management deletes, and only unused customers", async () => {
+    const c = await prisma.customer.findUniqueOrThrow({ where: { name: NAME } });
+    await expect(deleteCustomer(pt, c.id)).rejects.toThrow();
+    await expect(deleteCustomer(mgr, ptCustomer)).rejects.toThrow(/ลบไม่ได้/);
+    await deleteCustomer(mgr, c.id);
+    expect(await prisma.customer.findUnique({ where: { id: c.id } })).toBeNull();
+  });
+});

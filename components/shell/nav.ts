@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Banknote,
+  Building2,
   BriefcaseBusiness,
   CalendarRange,
   FileText,
@@ -21,6 +22,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/jobs", label: "งาน / Orders", icon: BriefcaseBusiness },
       { href: "/quotations", label: "ใบเสนอราคา", icon: FileText },
+      { href: "/customers", label: "ลูกค้า", icon: Building2 },
       { href: "/timeline", label: "Timeline", icon: CalendarRange },
     ],
   },

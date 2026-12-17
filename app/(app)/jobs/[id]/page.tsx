@@ -57,7 +57,7 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
             </span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight">{job.title}</h1>
-          <p className="text-sm text-muted-foreground">{job.customer.name}</p>
+          <Link href={`/customers/${job.customerId}`} className="text-sm text-muted-foreground hover:text-foreground hover:underline">{job.customer.name}</Link>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {mgmt ? (

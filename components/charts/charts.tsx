@@ -71,14 +71,14 @@ export function Sparkline({ data, color = "var(--chart-1)", height = 44 }: { dat
   );
 }
 
-export function HBarChart({ data, height = 220 }: { data: { name: string; value: number; color?: string }[]; height?: number }) {
+export function HBarChart({ data, height = 220, labelWidth = 80 }: { data: { name: string; value: number; color?: string }[]; height?: number; labelWidth?: number }) {
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid horizontal={false} stroke="var(--border)" strokeDasharray="3 3" />
           <XAxis type="number" tickFormatter={money} {...axis} />
-          <YAxis type="category" dataKey="name" width={80} {...axis} />
+          <YAxis type="category" dataKey="name" width={labelWidth} {...axis} />
           <Tooltip formatter={(v) => formatThb(Number(v))} {...tooltipStyle} />
           <Bar dataKey="value" fill="var(--chart-1)" radius={[0, 4, 4, 0]} maxBarSize={18} />
         </BarChart>

@@ -18,7 +18,8 @@ export const metadata: Metadata = { title: "ใบเสนอราคา" };
 
 export default async function QuotationsPage({ searchParams }: { searchParams: SearchParams }) {
   const { subject, mgmt, engineers, params } = await pageScope(searchParams);
-  const q = sp(params.q), company = sp(params.company), status = sp(params.status) || "OPEN";
+  const q = sp(params.q), company = sp(params.company), openId = sp(params.open);
+  const status = sp(params.status) || (openId ? "ALL" : "OPEN");
   const today = startOfTodayUtc();
 
   const where: Prisma.QuotationWhereInput = { ...ownerWhere(subject) };
@@ -96,7 +97,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: S
               {quotes.map((x) => {
                 const late = x.status === "OPEN" && x.expectedClose && x.expectedClose < today;
                 return (
-                  <TableRow key={x.id}>
+                  <TableRow key={x.id} className={x.id === openId ? "bg-accent/60" : undefined}>
                     <TableCell className="max-w-[260px] pl-4">
                       <div className="truncate font-medium">{x.title}</div>
                       <div className="truncate text-xs text-muted-foreground">
@@ -123,6 +124,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: S
                     <TableCell>{x.owner?.initials ?? <span className="text-warning">ยังไม่ระบุ</span>}</TableCell>
                     <TableCell className="pr-4">
                       <QuoteRowActions
+                        autoOpen={x.id === openId}
                         status={x.status}
                         opts={qopts}
                         values={{
