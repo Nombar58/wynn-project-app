@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MANAGEMENT
+  SALE_ENGINEER
+}
+
+enum JobStatus {
+  NEW
+  IN_PROGRESS
+  DELIVERED
+  BILLED
+  PAID
+  CANCELLED
+}
+
+enum InstallmentStatus {
+  PLANNED
+  INVOICED
+  PAID
+}
+
+enum QuoteStatus {
+  OPEN
+  WON
+  LOST
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  name               String
+  initials           String   @unique
+  email              String   @unique
+  passwordHash       String
+  role               Role     @default(SALE_ENGINEER)
+  theme              String   @default("system")
+  active             Boolean  @default(true)
+  mustChangePassword Boolean  @default(true)
+  createdAt          DateTime @default(now())
+
+  jobs          Job[]
+  quotations    Quotation[]
+  issues        Issue[]
+  notifications Notification[]
+}
+
+model Company {
+  id        String @id @default(cuid())
+  code      String @unique
+  name      String
+  legalName String @default("")
+
+  targets    Target[]
+  jobs       Job[]
+  quotations Quotation[]
+  issues     Issue[]
+}
+
+model Target {
+  id        String  @id @default(cuid())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  year      Int
+  month     Int?
+  amount    Decimal @db.Decimal(14, 2)
+
+  @@unique([companyId, year, month])
+}
+
+model Customer {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  jobs       Job[]
+  quotations Quotation[]
+  issues     Issue[]
+}
+
+model Job {
+  id            String    @id @default(cuid())
+  companyId     String
+  company       Company   @relation(fields: [companyId], references: [id])
+  customerId    String
+  customer      Customer  @relation(fields: [customerId], references: [id])
+  ownerId       String?
+  owner         User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  poNumber      String    @default("")
+  title         String
+  poDate        DateTime? @db.Date
+  value         Decimal   @db.Decimal(14, 2)
+  vat           Decimal   @default(0) @db.Decimal(14, 2)
+  cost          Decimal?  @db.Decimal(14, 2)
+  status        JobStatus @default(NEW)
+  progress      Int       @default(0)
+  startDate     DateTime? @db.Date
+  dueDate       DateTime? @db.Date
+  completedDate DateTime? @db.Date
+  statusNote    String    @default("") @db.VarChar(1000)
+  urgent        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  milestones   Milestone[]
+  installments BillingInstallment[]
+  quotation    Quotation?
+
+  @@index([ownerId])
+  @@index([companyId, poDate])
+  @@index([poNumber])
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  jobId       String
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  name        String
+  plannedDate DateTime? @db.Date
+  actualDate  DateTime? @db.Date
+  done        Boolean   @default(false)
+  sort        Int       @default(0)
+}
+
+model BillingInstallment {
+  id          String            @id @default(cuid())
+  jobId       String
+  job         Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  label       String
+  amount      Decimal           @db.Decimal(14, 2)
+  invoiceDate DateTime?         @db.Date
+  dueDate     DateTime?         @db.Date
+  paidDate    DateTime?         @db.Date
+  status      InstallmentStatus @default(PLANNED)
+}
+
+model Quotation {
+  id            String      @id @default(cuid())
+  companyId     String
+  company       Company     @relation(fields: [companyId], references: [id])
+  customerId    String
+  customer      Customer    @relation(fields: [customerId], references: [id])
+  ownerId       String?
+  owner         User?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  quoteNumber   String      @default("")
+  title         String
+  value         Decimal     @db.Decimal(14, 2)
+  quoteDate     DateTime?   @db.Date
+  expectedClose DateTime?   @db.Date
+  probability   Int         @default(0)
+  status        QuoteStatus @default(OPEN)
+  note          String      @default("") @db.VarChar(1000)
+  jobId         String?     @unique
+  job           Job?        @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+
+  @@index([ownerId])
+}
+
+model Issue {
+  id         String    @id @default(cuid())
+  companyId  String?
+  company    Company?  @relation(fields: [companyId], references: [id])
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  ownerId    String?
+  owner      User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  topic      String    @db.Text
+  problem    String    @default("") @db.VarChar(1000)
+  solution   String    @default("") @db.VarChar(1000)
+  dueDate    DateTime? @db.Date
+  statusText String    @default("") @db.VarChar(1000)
+  resolved   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+
+  @@index([ownerId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  entityId  String
+  dayKey    String
+  title     String
+  message   String   @db.Text
+  link      String   @default("")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, type, entityId, dayKey])
+  @@index([userId, read])
+}
+
+model AppState {
+  key   String @id
+  value String @db.Text
+}
