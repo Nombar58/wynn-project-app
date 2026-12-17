@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 !.env.example
 .superpowers/
+
+# real data + password hashes — never commit
+/deploy/database/wynn_sales_full.sql
+/deploy/*.zip
+/deploy/release/

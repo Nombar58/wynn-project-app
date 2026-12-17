@@ -11,6 +11,10 @@
 
 Stack: Next.js 15 (App Router, Server Actions) · Prisma 6 · MySQL 8 · Tailwind 4 + shadcn/ui · Recharts
 
+## ขึ้น Hosting / Production
+
+ดูคู่มือฉบับเต็มที่ [deploy/README.md](deploy/README.md) — ไฟล์ฐานข้อมูล (`deploy/database/*.sql`), ชุด build แบบ standalone (`npm run build:standalone`), PM2, Nginx/HTTPS และ Cron
+
 ## ติดตั้ง
 
 ```bash

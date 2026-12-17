@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // native = this machine; the others let a build made on Windows run on typical Linux hosts
+  binaryTargets = ["native", "debian-openssl-3.0.x", "rhel-openssl-3.0.x", "debian-openssl-1.1.x", "rhel-openssl-1.0.x"]
 }
 
 datasource db {
