@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Lint runs separately (npm run lint); hosting builds install without dev tools.
   eslint: { ignoreDuringBuilds: true },
+  // Type-check app code only; tests need dev-only packages (vitest).
+  typescript: { tsconfigPath: "tsconfig.build.json" },
 };
 
 export default nextConfig;
