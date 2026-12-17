@@ -67,7 +67,7 @@ export function SidebarContent({ user, onNavigate }: { user: ShellUser; onNaviga
 
 export function Sidebar({ user }: { user: ShellUser }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r bg-sidebar lg:block">
+    <aside className="no-print sticky top-0 hidden h-dvh w-60 shrink-0 border-r bg-sidebar lg:block">
       <SidebarContent user={user} />
     </aside>
   );

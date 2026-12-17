@@ -162,7 +162,26 @@
   .no-print {
     display: none !important;
   }
+  /* always print in light colors */
+  :root,
+  .dark {
+    --background: #ffffff;
+    --foreground: #18181b;
+    --card: #ffffff;
+    --card-foreground: #18181b;
+    --muted: #f1f5f9;
+    --muted-foreground: #52525b;
+    --border: #d4d4d8;
+    --primary: #1e40af;
+    --success: #047857;
+    --warning: #b45309;
+    --danger: #be123c;
+  }
   body {
     background: white;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
   }
 }

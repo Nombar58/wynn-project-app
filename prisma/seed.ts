@@ -87,8 +87,9 @@ async function main() {
         ownerId: userId(o?.owner ?? null),
         poNumber: r.poNumber,
         title: o?.title || r.description,
-        poDate: r.poDate,
-        startDate: r.poDate,
+        // ledger tabs mix M/D and D/M; the meeting tab spells the month out, so trust it when present
+        poDate: o?.poDate ?? r.poDate,
+        startDate: o?.poDate ?? r.poDate,
         value: r.value,
         vat: r.vat,
         status,
