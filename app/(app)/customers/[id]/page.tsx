@@ -15,7 +15,7 @@ import { JOB_STATUS, QUOTE_STATUS, fmtDate } from "@/lib/format";
 import { startOfTodayUtc } from "@/lib/notifications";
 import { pageScope, type SearchParams } from "@/lib/page-scope";
 import { industryOptions } from "@/lib/queries/customers";
-import { ownerWhere } from "@/lib/scope-core";
+import { issueWhere, ownerWhere } from "@/lib/scope-core";
 
 export const metadata: Metadata = { title: "ข้อมูลลูกค้า" };
 const COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
@@ -37,7 +37,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
     }),
     prisma.quotation.findMany({ where: { ...own, customerId: id }, include: { company: { select: { code: true } } }, orderBy: [{ status: "asc" }, { expectedClose: { sort: "asc", nulls: "last" } }] }),
     prisma.issue.findMany({
-      where: { customerId: id, ...(subject ? { OR: [{ ownerId: subject }, { ownerId: null }] } : {}) },
+      where: { customerId: id, ...issueWhere(subject) },
       orderBy: [{ resolved: "asc" }, { dueDate: { sort: "asc", nulls: "last" } }],
     }),
     prisma.company.findMany({ orderBy: { code: "asc" }, select: { id: true, code: true, name: true } }),

@@ -5,6 +5,7 @@ import { PanelLeft, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { saveTheme } from "@/app/(app)/shell-actions";
 import { BrandLogo } from "./brand-logo";
+import { GlobalSearch } from "./global-search";
 import { useSidebar } from "./sidebar-state";
 import { NotificationBell, type BellItem } from "./notification-bell";
 import { ThemeToggle } from "./theme-toggle";
@@ -12,9 +13,11 @@ import { ThemeToggle } from "./theme-toggle";
 export function Topbar({
   unread,
   items,
+  isMgmt,
 }: {
   unread: number;
   items: BellItem[];
+  isMgmt: boolean;
 }) {
   const { collapsed, toggle } = useSidebar();
   return (
@@ -37,7 +40,9 @@ export function Topbar({
       >
         <BrandLogo className="h-7" priority />
       </Link>
-      <div className="flex-1" />
+      <div className="flex flex-1 justify-end sm:justify-start">
+        <GlobalSearch isMgmt={isMgmt} />
+      </div>
       <Button asChild size="sm" className="h-9">
         <Link href="/jobs/new">
           <Plus className="size-4" aria-hidden />{" "}

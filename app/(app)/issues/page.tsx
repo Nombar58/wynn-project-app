@@ -7,6 +7,7 @@ import { ViewAsSelect } from "@/components/shell/view-as-select";
 import { prisma } from "@/lib/db";
 import { fmtDate, toInputDate } from "@/lib/format";
 import { startOfTodayUtc } from "@/lib/notifications";
+import { issueWhere } from "@/lib/scope-core";
 import { pageScope, sp, type SearchParams } from "@/lib/page-scope";
 import { jobFormOptions } from "../jobs/form-options";
 
@@ -19,7 +20,7 @@ export default async function IssuesPage({ searchParams }: { searchParams: Searc
   const q = sp(params.q);
 
   // Sale Eng. see their own items plus company-wide (ALL, unowned) items from the meeting
-  const where: Prisma.IssueWhereInput = subject ? { OR: [{ ownerId: subject }, { ownerId: null, companyId: null }] } : {};
+  const where: Prisma.IssueWhereInput = issueWhere(subject);
   const and: Prisma.IssueWhereInput[] = [];
   if (show === "open") and.push({ resolved: false });
   if (show === "done") and.push({ resolved: true });

@@ -31,3 +31,8 @@ export function assertCanAccess(viewer: Viewer, ownerId: string | null | undefin
 export function assertManagement(viewer: Viewer): void {
   if (!isManagement(viewer)) throw new AccessDenied();
 }
+
+/** Issues a subject may see: their own plus group-wide (unowned, no company) items from the meeting. */
+export function issueWhere(subject: string | null) {
+  return subject ? { OR: [{ ownerId: subject }, { ownerId: null, companyId: null }] } : {};
+}

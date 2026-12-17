@@ -21,3 +21,8 @@ export async function markAllRead() {
   await prisma.notification.updateMany({ where: { userId: v.id, read: false }, data: { read: true } });
   revalidatePath("/", "layout");
 }
+
+export async function searchAction(q: string) {
+  const { globalSearch } = await import("@/lib/search/service");
+  return globalSearch(await getViewer(), String(q ?? ""));
+}

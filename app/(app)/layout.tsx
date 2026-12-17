@@ -37,6 +37,7 @@ export default async function AppLayout({
         <Sidebar user={user} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar
+            isMgmt={viewer.role === "MANAGEMENT"}
             unread={unread}
             items={latest.map((n) => ({
               ...n,
