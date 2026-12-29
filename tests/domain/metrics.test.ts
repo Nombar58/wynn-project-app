@@ -5,6 +5,7 @@ import {
   cashflowByMonth,
   marginOf,
   prorated,
+  summarizeByType,
   weightedPipeline,
 } from "@/lib/domain/metrics";
 
@@ -59,5 +60,22 @@ describe("pipeline & cash", () => {
       { month: "2026-11", expected: 50, received: 0 },
       { month: "2026-12", expected: 100, received: 50 },
     ]);
+  });
+});
+
+describe("summarizeByType", () => {
+  it("splits sales and uses only costed jobs for margin", () => {
+    const r = summarizeByType([
+      { type: "PRODUCT", value: 300, cost: 240 },
+      { type: "PRODUCT", value: 500, cost: null },
+      { type: "SERVICE", value: 200, cost: null },
+    ]);
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({ type: "PRODUCT", jobs: 2, sales: 800, share: 0.8, marginPct: 0.2, costedJobs: 1 });
+    expect(r[1]).toMatchObject({ type: "SERVICE", sales: 200, marginPct: null });
+  });
+  it("adds an unclassified row only when there are such jobs", () => {
+    expect(summarizeByType([{ type: null, value: 10, cost: null }]).map((x) => x.type)).toEqual(["PRODUCT", "SERVICE", null]);
+    expect(summarizeByType([])[0].share).toBe(0);
   });
 });

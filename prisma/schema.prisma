@@ -14,6 +14,11 @@ enum Role {
   SALE_ENGINEER
 }
 
+enum JobType {
+  PRODUCT
+  SERVICE
+}
+
 enum JobStatus {
   NEW
   IN_PROGRESS
@@ -103,6 +108,7 @@ model Job {
   owner         User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   poNumber      String    @default("")
   title         String
+  type          JobType? // null = not classified yet
   poDate        DateTime? @db.Date
   value         Decimal   @db.Decimal(14, 2)
   vat           Decimal   @default(0) @db.Decimal(14, 2)

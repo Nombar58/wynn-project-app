@@ -63,6 +63,15 @@ describe("job service", () => {
     expect((await getJobForViewer(pt, j.id))?.ownerId).toBe(pt.id);
   });
 
+  it("stores the product/service type", async () => {
+    const j = await createJob(mgr, { ...input(), type: "SERVICE" });
+    created.push(j.id);
+    expect(j.type).toBe("SERVICE");
+    expect((await updateJob(mgr, j.id, { ...input(), type: "PRODUCT" })).type).toBe("PRODUCT");
+    expect(JobSchema.parse({ ...input(), type: "" }).type).toBeNull();
+    expect(JobSchema.safeParse({ ...input(), type: "OTHER" }).success).toBe(false);
+  });
+
   it("validates input", () => {
     expect(JobSchema.safeParse({ ...input(), progress: 120 }).success).toBe(false);
     expect(JobSchema.safeParse({ ...input(), value: -1 }).success).toBe(false);

@@ -6,6 +6,29 @@ export function marginOf(value: number, cost: number | null | undefined) {
   return { margin, marginPct: value > 0 ? margin / value : null };
 }
 
+export type TypeSummary = { type: "PRODUCT" | "SERVICE" | null; jobs: number; sales: number; share: number; marginPct: number | null; costedJobs: number };
+
+/** Sales and margin per job type. Margin covers only jobs with a known cost; the unclassified row appears only when needed. */
+export function summarizeByType(jobs: { type: "PRODUCT" | "SERVICE" | null; value: number; cost: number | null }[]): TypeSummary[] {
+  const total = jobs.reduce((a, j) => a + j.value, 0);
+  return (["PRODUCT", "SERVICE", null] as const)
+    .map((type) => {
+      const js = jobs.filter((j) => j.type === type);
+      const costed = js.filter((j) => j.cost != null);
+      const sales = js.reduce((a, j) => a + j.value, 0);
+      const costedSales = costed.reduce((a, j) => a + j.value, 0);
+      return {
+        type,
+        jobs: js.length,
+        sales,
+        share: total > 0 ? sales / total : 0,
+        marginPct: costedSales > 0 ? (costedSales - costed.reduce((a, j) => a + (j.cost ?? 0), 0)) / costedSales : null,
+        costedJobs: costed.length,
+      };
+    })
+    .filter((r) => r.type !== null || r.jobs > 0);
+}
+
 /** Target × elapsed fraction of `year` as of `asOf` (clamped to 0..target). */
 export function prorated(target: number, asOf: Date, year: number): number {
   const start = Date.UTC(year, 0, 1);

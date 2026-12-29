@@ -1,5 +1,11 @@
 import type { JobStatus, Prisma } from "@prisma/client";
 
+/** Where-clause for the product/service filter; NONE = not classified yet. */
+export function jobTypeWhere(type: string | undefined): Prisma.JobWhereInput {
+  if (type === "NONE") return { type: null };
+  return type === "PRODUCT" || type === "SERVICE" ? { type } : {};
+}
+
 const OPEN: JobStatus[] = ["NEW", "IN_PROGRESS"];
 
 /**

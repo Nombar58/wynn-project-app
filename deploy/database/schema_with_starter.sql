@@ -1,5 +1,5 @@
 -- Wynn Sales Tracker — EMPTY database (structure + migration history + companies/targets + admin)
--- Generated 2026-12-17T16:20:56.050Z by scripts/export-db.mjs from database `wynn_sales`
+-- Generated 2026-12-29T05:01:20.243Z by scripts/export-db.mjs from database `wynn_sales`
 -- Import into an EMPTY database on the host (phpMyAdmin → Import, or: mysql -u USER -p DBNAME < file.sql)
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -173,6 +173,7 @@ CREATE TABLE `Job` (
   `urgent` tinyint(1) NOT NULL DEFAULT '0',
   `createdAt` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updatedAt` datetime(3) NOT NULL,
+  `type` enum('PRODUCT','SERVICE') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `Job_ownerId_idx` (`ownerId`),
   KEY `Job_companyId_poDate_idx` (`companyId`,`poDate`),
@@ -316,7 +317,7 @@ CREATE TABLE `User` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-17 23:20:55
+-- Dump completed on 2026-12-29 12:01:20
 -- MySQL dump 10.13  Distrib 8.4.9, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: wynn_sales
@@ -340,7 +341,7 @@ CREATE TABLE `User` (
 
 LOCK TABLES `_prisma_migrations` WRITE;
 /*!40000 ALTER TABLE `_prisma_migrations` DISABLE KEYS */;
-INSERT INTO `_prisma_migrations` VALUES ('054a01a5-2d58-4a38-8478-2997137ad3e1','b0cfd936b314b4a905024d6a647579f4dcfbeaa5a93de4cb9b4affd90a989b53','2026-12-17 13:55:51.913','20261217135551_init',NULL,NULL,'2026-12-17 13:55:51.368',1),('fc546a0d-284a-424a-8a50-452b48cd7640','57c63aa204b7d0d8c200505e548d658caff2a4cb52d2ea475963374325953490','2026-12-17 14:49:31.837','20261217144931_customer_profile',NULL,NULL,'2026-12-17 14:49:31.817',1);
+INSERT INTO `_prisma_migrations` VALUES ('054a01a5-2d58-4a38-8478-2997137ad3e1','b0cfd936b314b4a905024d6a647579f4dcfbeaa5a93de4cb9b4affd90a989b53','2026-12-17 13:55:51.913','20261217135551_init',NULL,NULL,'2026-12-17 13:55:51.368',1),('b1cfe7b9-ce13-46f1-9fe2-cd9078117c28','013b4fd4e478bca26e8ee2f179c266325bb9f6b8e41fe0b61dd5384acee17095','2026-12-29 05:00:30.384','20261229120000_job_type',NULL,NULL,'2026-12-29 05:00:30.339',1),('fc546a0d-284a-424a-8a50-452b48cd7640','57c63aa204b7d0d8c200505e548d658caff2a4cb52d2ea475963374325953490','2026-12-17 14:49:31.837','20261217144931_customer_profile',NULL,NULL,'2026-12-17 14:49:31.817',1);
 /*!40000 ALTER TABLE `_prisma_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -353,7 +354,7 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-17 23:20:55
+-- Dump completed on 2026-12-29 12:01:20
 -- MySQL dump 10.13  Distrib 8.4.9, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: wynn_sales
@@ -400,10 +401,10 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-17 23:20:55
+-- Dump completed on 2026-12-29 12:01:20
 
 -- Initial administrator: admin@wynn.local / changeme123 (must change password on first login)
 INSERT INTO `User` (`id`,`name`,`initials`,`email`,`passwordHash`,`role`,`theme`,`active`,`mustChangePassword`,`createdAt`)
-VALUES ('admin0000000000000000001','ผู้ดูแลระบบ','MGR','admin@wynn.local','$2b$10$mIOiIiwK97TyhXV.Y2B8FeUdD0eVQhdIbCSD2ypfMmugXPtYjF1Oy','MANAGEMENT','system',1,1,NOW(3));
+VALUES ('admin0000000000000000001','ผู้ดูแลระบบ','MGR','admin@wynn.local','$2b$10$M9EeEa5IVSPNOM57r/iJzuUzbseRF6eBYLDWb4OvPXmy73kvdVu9u','MANAGEMENT','system',1,1,NOW(3));
 
 SET FOREIGN_KEY_CHECKS = 1;

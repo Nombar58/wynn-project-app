@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobStatusWhere } from "@/lib/jobs/filters";
+import { jobStatusWhere, jobTypeWhere } from "@/lib/jobs/filters";
 
 const today = new Date(Date.UTC(2026, 11, 17));
 
@@ -19,5 +19,14 @@ describe("jobStatusWhere", () => {
   it("closed statuses filter directly; empty means no filter", () => {
     expect(jobStatusWhere("PAID", today)).toEqual({ status: "PAID" });
     expect(jobStatusWhere(undefined, today)).toEqual({});
+  });
+});
+
+describe("jobTypeWhere", () => {
+  it("filters by type, by unclassified, and ignores unknown values", () => {
+    expect(jobTypeWhere("SERVICE")).toEqual({ type: "SERVICE" });
+    expect(jobTypeWhere("NONE")).toEqual({ type: null });
+    expect(jobTypeWhere("junk")).toEqual({});
+    expect(jobTypeWhere(undefined)).toEqual({});
   });
 });

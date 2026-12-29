@@ -11,6 +11,7 @@ export const JobSchema = z
     ownerId: optId,
     poNumber: z.string().trim().max(190).default(""),
     title: z.string().trim().min(1, "กรอกชื่องาน").max(190),
+    type: z.enum(["PRODUCT", "SERVICE", ""]).nullish().transform((v) => v || null),
     poDate: optDate,
     value: money,
     cost: optMoney,

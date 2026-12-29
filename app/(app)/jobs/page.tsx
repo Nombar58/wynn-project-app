@@ -11,11 +11,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { prisma } from "@/lib/db";
 import { marginOf } from "@/lib/domain/metrics";
 import { formatPct, formatThb, num } from "@/lib/domain/money";
-import { JOB_STATUS, fmtDate } from "@/lib/format";
+import { JOB_STATUS, JOB_TYPE, JOB_TYPE_NONE, fmtDate } from "@/lib/format";
 import { startOfTodayUtc } from "@/lib/notifications";
 import { pageScope, sp, type SearchParams } from "@/lib/page-scope";
 import { ownerWhere } from "@/lib/scope-core";
-import { jobStatusWhere } from "@/lib/jobs/filters";
+import { jobStatusWhere, jobTypeWhere } from "@/lib/jobs/filters";
 import { jobYears } from "@/lib/queries/customers";
 
 export const metadata: Metadata = { title: "งาน / Orders" };
@@ -23,11 +23,11 @@ const PER_PAGE = 50;
 
 export default async function JobsPage({ searchParams }: { searchParams: SearchParams }) {
   const { subject, mgmt, engineers, params } = await pageScope(searchParams);
-  const q = sp(params.q), company = sp(params.company), status = sp(params.status), owner = sp(params.owner), year = sp(params.year), customer = sp(params.customer);
+  const q = sp(params.q), company = sp(params.company), status = sp(params.status), owner = sp(params.owner), year = sp(params.year), customer = sp(params.customer), type = sp(params.type);
   const page = Math.max(1, Number(sp(params.page)) || 1);
   const today = startOfTodayUtc();
 
-  const and: Prisma.JobWhereInput[] = [ownerWhere(subject), jobStatusWhere(status, today)];
+  const and: Prisma.JobWhereInput[] = [ownerWhere(subject), jobStatusWhere(status, today), jobTypeWhere(type)];
   if (mgmt && !subject && owner) and.push({ ownerId: owner === "none" ? null : owner });
   if (company) and.push({ company: { code: company } });
   if (customer) and.push({ customerId: customer });
@@ -74,6 +74,11 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
         filters={[
           { name: "company", label: "บริษัท", options: companies.map((c) => ({ value: c.code, label: c.name })) },
           {
+            name: "type",
+            label: "ประเภท",
+            options: [...Object.entries(JOB_TYPE).map(([value, label]) => ({ value, label })), { value: "NONE", label: JOB_TYPE_NONE }],
+          },
+          {
             name: "status",
             label: "สถานะ",
             options: [
@@ -116,7 +121,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
                         {j.title}
                       </Link>
                       <div className="truncate text-xs text-muted-foreground">
-                        {j.company.code} · {j.poNumber || "ไม่มีเลข PO"} · {fmtDate(j.poDate)}
+                        {j.company.code} · {j.type ? JOB_TYPE[j.type] : <span className="text-warning">ประเภท{JOB_TYPE_NONE}</span>} · {j.poNumber || "ไม่มีเลข PO"} · {fmtDate(j.poDate)}
                       </div>
                     </TableCell>
                     <TableCell className="max-w-[160px] truncate">{j.customer.name}</TableCell>

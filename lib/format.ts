@@ -1,4 +1,4 @@
-import type { JobStatus, QuoteStatus } from "@prisma/client";
+import type { JobStatus, JobType, QuoteStatus } from "@prisma/client";
 import type { Tone } from "@/components/shell/ui";
 
 const dateFmt = new Intl.DateTimeFormat("th-TH-u-ca-gregory", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -28,6 +28,8 @@ export const JOB_STATUS: Record<JobStatus, { label: string; tone: Tone }> = {
   PAID: { label: "รับเงินแล้ว", tone: "good" },
   CANCELLED: { label: "ยกเลิก", tone: "neutral" },
 };
+export const JOB_TYPE: Record<JobType, string> = { PRODUCT: "สินค้า", SERVICE: "บริการ" };
+export const JOB_TYPE_NONE = "ยังไม่ระบุ";
 export const OPEN_JOB_STATUSES: JobStatus[] = ["NEW", "IN_PROGRESS"];
 
 export const QUOTE_STATUS: Record<QuoteStatus, { label: string; tone: Tone }> = {

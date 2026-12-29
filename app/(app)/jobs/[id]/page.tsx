@@ -11,7 +11,7 @@ import { prisma } from "@/lib/db";
 import { marginOf } from "@/lib/domain/metrics";
 import { formatPct, formatThb, num } from "@/lib/domain/money";
 import { getJobForViewer } from "@/lib/jobs/service";
-import { JOB_STATUS, fmtDate, toInputDate } from "@/lib/format";
+import { JOB_STATUS, JOB_TYPE, JOB_TYPE_NONE, fmtDate, toInputDate } from "@/lib/format";
 import { startOfTodayUtc } from "@/lib/notifications";
 import { isManagement } from "@/lib/scope-core";
 
@@ -53,7 +53,7 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
             <StatusPill tone={late ? "bad" : JOB_STATUS[job.status].tone}>{late ? "ล่าช้า" : JOB_STATUS[job.status].label}</StatusPill>
             {job.urgent && <StatusPill tone="bad">ด่วน</StatusPill>}
             <span className="text-xs text-muted-foreground">
-              {job.company.name} · PO {job.poNumber || "—"} · รับ PO {fmtDate(job.poDate)}
+              {job.company.name} · {job.type ? JOB_TYPE[job.type] : `ประเภท${JOB_TYPE_NONE}`} · PO {job.poNumber || "—"} · รับ PO {fmtDate(job.poDate)}
             </span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight">{job.title}</h1>

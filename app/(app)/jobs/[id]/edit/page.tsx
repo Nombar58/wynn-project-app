@@ -28,6 +28,7 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
           ownerId: job.ownerId ?? "none",
           poNumber: job.poNumber,
           title: job.title,
+          type: job.type ?? "",
           poDate: toInputDate(job.poDate),
           value: String(job.value),
           cost: job.cost == null ? "" : String(job.cost),

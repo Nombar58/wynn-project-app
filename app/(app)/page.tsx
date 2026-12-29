@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Banknote, BriefcaseBusiness, Building2, FileText, Target, TrendingUp, Users } from "lucide-react";
+import { AlertTriangle, ArrowRight, Banknote, BriefcaseBusiness, Building2, FileText, Package, Target, TrendingUp, Users } from "lucide-react";
 import { MonthChart, Sparkline } from "@/components/charts/charts";
 import { SegmentMeter } from "@/components/shell/segment-meter";
 import { Dot, EmptyState, KpiCard, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
 import { ViewAsSelect } from "@/components/shell/view-as-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatPct, formatThb } from "@/lib/domain/money";
-import { ACHIEVEMENT_TONE, fmtDate } from "@/lib/format";
+import { ACHIEVEMENT_TONE, JOB_TYPE, JOB_TYPE_NONE, fmtDate } from "@/lib/format";
 import { startOfTodayUtc } from "@/lib/notifications";
 import { pageScope, type SearchParams } from "@/lib/page-scope";
 import { getDashboard } from "@/lib/queries/dashboard";
@@ -143,6 +143,29 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
           </ul>
         </Panel>
       </div>
+
+      <Panel title="สินค้า / บริการ" description={`ยอดขายและ Margin แยกตามประเภทงาน ปี ${d.year}`} icon={Package} className="mt-4">
+        <ul className="grid gap-x-8 gap-y-5 md:grid-flow-col md:auto-cols-fr">
+          {d.byType.map((t) => (
+            <li key={t.type ?? "NONE"}>
+              <div className="flex items-baseline justify-between gap-2">
+                <Link href={`/jobs?type=${t.type ?? "NONE"}&year=${d.year}${mgmt && subject ? `&as=${subject}` : ""}`} className="text-sm font-medium hover:underline">
+                  {t.type ? JOB_TYPE[t.type] : JOB_TYPE_NONE}
+                </Link>
+                <span className="text-xs text-muted-foreground tabular-nums">{t.jobs} งาน</span>
+              </div>
+              <div className="mt-1 mb-2 flex items-baseline justify-between gap-2">
+                <span className="text-xl font-semibold tabular-nums">{formatThb(t.sales, { compact: true })}</span>
+                <span className="text-sm tabular-nums">{formatPct(t.share)}</span>
+              </div>
+              <ProgressBar value={t.share * 100} />
+              <div className="mt-1.5 text-xs text-muted-foreground">
+                {t.marginPct == null ? "Margin — (ยังไม่ได้กรอกต้นทุน)" : `Margin ${formatPct(t.marginPct)} · จาก ${t.costedJobs} งานที่มีต้นทุน`}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Panel>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-5">
         {overview ? (

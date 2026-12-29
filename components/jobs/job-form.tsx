@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { JOB_TYPE } from "@/lib/format";
 import type { ActionState } from "@/lib/validation/common";
 
 export type JobFormValues = {
@@ -18,6 +19,7 @@ export type JobFormValues = {
   ownerId: string;
   poNumber: string;
   title: string;
+  type: string;
   poDate: string;
   value: string;
   cost: string;
@@ -70,6 +72,16 @@ export function JobForm({
               {companies.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field label="ประเภทงาน" name="type" error={e.type}>
+            <NativeSelect id="type" name="type" defaultValue={values.type} required {...err("type")}>
+              <option value="">เลือกประเภท</option>
+              {Object.entries(JOB_TYPE).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
                 </option>
               ))}
             </NativeSelect>
