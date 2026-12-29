@@ -26,8 +26,10 @@ export const optMoney = z
     return v;
   });
 
+/** "" | "none" | missing → null. nullish(), not a union with undefined: zod rejects a missing key for the latter. */
 export const optId = z
-  .union([z.string(), z.null(), z.undefined()])
+  .string()
+  .nullish()
   .transform((v) => (v && v !== "none" ? v : null));
 
 export function formToObject(form: FormData): Record<string, unknown> {
