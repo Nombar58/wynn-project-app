@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { formatThb, num } from "@/lib/domain/money";
 import { JOB_STATUS, QUOTE_STATUS, fmtDate } from "@/lib/format";
-import { isManagement, issueWhere, ownerWhere, type Viewer } from "@/lib/scope-core";
+import { customerWhere, isManagement, issueWhere, ownerWhere, type Viewer } from "@/lib/scope-core";
 
 export type SearchGroup = "jobs" | "customers" | "quotations" | "issues" | "people";
 export type SearchHit = { group: SearchGroup; id: string; title: string; subtitle: string; href: string };
@@ -32,7 +32,7 @@ export async function globalSearch(viewer: Viewer, raw: string): Promise<SearchH
       where: {
         AND: [
           { OR: [{ name: has }, { contactName: has }, { taxId: has }, { phone: has }, { email: has }, { industry: has }] },
-          subject ? { OR: [{ jobs: { some: own } }, { quotations: { some: own } }] } : {},
+          customerWhere(subject),
         ],
       },
       orderBy: { name: "asc" },

@@ -4,6 +4,8 @@ vi.mock("server-only", () => ({}));
 
 import { prisma } from "@/lib/db";
 import { DuplicateCustomer, canSeeCustomer, deleteCustomer, saveCustomer } from "@/lib/customers/service";
+import { getCustomerRows } from "@/lib/queries/customers";
+import { globalSearch } from "@/lib/search/service";
 import type { Viewer } from "@/lib/scope-core";
 
 let pt: Viewer, cs: Viewer, mgr: Viewer, ptCustomer: string;
@@ -39,6 +41,19 @@ describe("customer service", () => {
     expect(c.email).toBeNull();
     await expect(saveCustomer(mgr, { name: NAME })).rejects.toBeInstanceOf(DuplicateCustomer);
     await expect(saveCustomer(mgr, { name: "zz-test 2", email: "nope" })).rejects.toThrow();
+  });
+
+  it("shows a new customer to the engineer who added it, and to no other engineer", async () => {
+    const c = await saveCustomer(cs, { name: "zz-test new lead" });
+    expect(await canSeeCustomer(cs, c.id)).toBe(true);
+    expect(await canSeeCustomer(pt, c.id)).toBe(false);
+    expect((await getCustomerRows(cs.id, 2026)).some((r) => r.id === c.id)).toBe(true);
+    expect((await getCustomerRows(pt.id, 2026)).some((r) => r.id === c.id)).toBe(false);
+    expect((await globalSearch(cs, "zz-test new lead")).map((h) => h.id)).toEqual([c.id]);
+    expect(await globalSearch(pt, "zz-test new lead")).toEqual([]);
+    expect((await saveCustomer(cs, { name: "zz-test new lead", phone: "02" }, c.id)).phone).toBe("02");
+    await saveCustomer(mgr, { name: "zz-test new lead" }, c.id);
+    expect(await canSeeCustomer(cs, c.id)).toBe(true);
   });
 
   it("only management deletes, and only unused customers", async () => {

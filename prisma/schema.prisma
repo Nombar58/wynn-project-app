@@ -56,6 +56,7 @@ model User {
   quotations    Quotation[]
   issues        Issue[]
   notifications Notification[]
+  customers     Customer[]
 }
 
 model Company {
@@ -93,9 +94,13 @@ model Customer {
   note        String?     @db.VarChar(1000)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @default(now()) @updatedAt
+  createdById String? // who added it on the customers page; lets a Sale Eng. see it before any job exists
+  createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
   jobs        Job[]
   quotations  Quotation[]
   issues      Issue[]
+
+  @@index([createdById])
 }
 
 model ProductGroup {

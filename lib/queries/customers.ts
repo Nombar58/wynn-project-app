@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { summarizeCustomers, type CustomerStat } from "@/lib/domain/customers";
 import { num } from "@/lib/domain/money";
-import { ownerWhere } from "@/lib/scope-core";
+import { customerWhere, ownerWhere } from "@/lib/scope-core";
 
 export type CustomerRow = {
   id: string;
@@ -20,7 +20,7 @@ export async function getCustomerRows(subject: string | null, year: number): Pro
   const own = ownerWhere(subject);
   const [customers, jobs, quotes] = await Promise.all([
     prisma.customer.findMany({
-      where: subject ? { OR: [{ jobs: { some: own } }, { quotations: { some: own } }] } : {},
+      where: customerWhere(subject),
       select: { id: true, name: true, industry: true, contactName: true, phone: true },
     }),
     prisma.job.findMany({ where: own, select: { customerId: true, companyId: true, value: true, cost: true, poDate: true, status: true } }),

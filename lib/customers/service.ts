@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { AccessDenied, assertManagement, isManagement, type Viewer } from "@/lib/scope-core";
+import { AccessDenied, assertManagement, customerWhere, isManagement, type Viewer } from "@/lib/scope-core";
 
 const opt = (max: number) =>
   z
@@ -29,20 +29,16 @@ export class DuplicateCustomer extends Error {
   }
 }
 
-/** Management sees every customer; a Sale Eng. only those they have a job or quotation with. */
+/** Management sees every customer; a Sale Eng. only those they work with or added. */
 export async function canSeeCustomer(viewer: Viewer, customerId: string): Promise<boolean> {
   if (isManagement(viewer)) return true;
-  const [j, q] = await Promise.all([
-    prisma.job.count({ where: { customerId, ownerId: viewer.id } }),
-    prisma.quotation.count({ where: { customerId, ownerId: viewer.id } }),
-  ]);
-  return j + q > 0;
+  return (await prisma.customer.count({ where: { id: customerId, ...customerWhere(viewer.id) } })) > 0;
 }
 
 export async function saveCustomer(viewer: Viewer, input: z.input<typeof CustomerSchema>, id?: string) {
   const data = CustomerSchema.parse(input);
   try {
-    if (!id) return await prisma.customer.create({ data });
+    if (!id) return await prisma.customer.create({ data: { ...data, createdById: viewer.id } });
     if (!(await prisma.customer.findUnique({ where: { id } })) || !(await canSeeCustomer(viewer, id))) throw new AccessDenied();
     return await prisma.customer.update({ where: { id }, data });
   } catch (e) {

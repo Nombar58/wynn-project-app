@@ -32,6 +32,11 @@ export function assertManagement(viewer: Viewer): void {
   if (!isManagement(viewer)) throw new AccessDenied();
 }
 
+/** Customers a subject may see: ones they have a job or quotation with, or added themselves. */
+export function customerWhere(subject: string | null) {
+  return subject ? { OR: [{ jobs: { some: { ownerId: subject } } }, { quotations: { some: { ownerId: subject } } }, { createdById: subject }] } : {};
+}
+
 /** Issues a subject may see: their own plus group-wide (unowned, no company) items from the meeting. */
 export function issueWhere(subject: string | null) {
   return subject ? { OR: [{ ownerId: subject }, { ownerId: null, companyId: null }] } : {};
