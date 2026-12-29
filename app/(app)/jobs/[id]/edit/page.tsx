@@ -32,6 +32,7 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
           productGroupId: job.productGroupId ?? "",
           poDate: toInputDate(job.poDate),
           value: String(job.value),
+          vatExempt: job.vatExempt,
           cost: job.cost == null ? "" : String(job.cost),
           status: job.status,
           progress: String(job.progress),

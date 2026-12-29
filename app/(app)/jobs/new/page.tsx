@@ -17,7 +17,7 @@ export default async function NewJobPage() {
       <JobForm
         {...opts}
         canAssign={isManagement(viewer)}
-        values={{ companyId: "", customerName: "", ownerId: "none", poNumber: "", title: "", type: "", productGroupId: "", poDate: today, value: "", cost: "", status: "NEW", progress: "0", startDate: today, dueDate: "", statusNote: "", urgent: false }}
+        values={{ companyId: "", customerName: "", ownerId: "none", poNumber: "", title: "", type: "", productGroupId: "", poDate: today, value: "", vatExempt: false, cost: "", status: "NEW", progress: "0", startDate: today, dueDate: "", statusNote: "", urgent: false }}
       />
     </div>
   );

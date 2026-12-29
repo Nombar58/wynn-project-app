@@ -78,7 +78,7 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Panel title="มูลค่างาน" description="ก่อน VAT">
           <div className="text-2xl font-semibold tabular-nums">{formatThb(value)}</div>
-          <div className="mt-1 text-xs text-muted-foreground">VAT {formatThb(vat)} · รวม {formatThb(value + vat)}</div>
+          <div className="mt-1 text-xs text-muted-foreground">{job.vatExempt ? "ไม่คิด VAT" : `VAT ${formatThb(vat)} · รวม ${formatThb(value + vat)}`}</div>
         </Panel>
         <Panel title="Margin" description={cost == null ? "ยังไม่ได้ระบุต้นทุน" : `ต้นทุน ${formatThb(cost)}`}>
           <div className="flex items-baseline gap-2">
@@ -102,7 +102,7 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
         </Panel>
         <Panel title="การรับเงิน" description={`วางบิลแล้ว ${formatThb(invoiced, { compact: true })}`}>
           <div className="text-2xl font-semibold tabular-nums">{formatThb(paid)}</div>
-          <div className="mt-1 text-xs text-muted-foreground">ค้างรับ {formatThb(Math.max(0, value + vat - paid), { compact: true })} (รวม VAT)</div>
+          <div className="mt-1 text-xs text-muted-foreground">ค้างรับ {formatThb(Math.max(0, value + vat - paid), { compact: true })} {job.vatExempt ? "(ไม่คิด VAT)" : "(รวม VAT)"}</div>
         </Panel>
       </div>
 

@@ -23,6 +23,7 @@ export type JobFormValues = {
   productGroupId: string;
   poDate: string;
   value: string;
+  vatExempt: boolean;
   cost: string;
   status: string;
   progress: string;
@@ -134,12 +135,15 @@ export function JobForm({
       <section className="rounded-2xl border bg-card p-5">
         <h2 className="mb-4 text-sm font-semibold">Sales & Margin</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="มูลค่า (บาท ก่อน VAT)" name="value" error={e.value} hint="ระบบคำนวณ VAT 7% ให้">
+          <Field label="มูลค่า (บาท ก่อน VAT)" name="value" error={e.value} hint="ระบบคิด VAT 7% ให้ ยกเว้นงานที่เลือก “ไม่คิด VAT”">
             <Input id="value" name="value" type="number" step="0.01" min="0" inputMode="decimal" defaultValue={values.value} required {...err("value")} />
           </Field>
           <Field label="ต้นทุน (บาท)" name="cost" error={e.cost} hint="ใช้คำนวณ Margin — เว้นว่างได้ถ้ายังไม่ทราบ">
             <Input id="cost" name="cost" type="number" step="0.01" min="0" inputMode="decimal" defaultValue={values.cost} {...err("cost")} />
           </Field>
+          <label className="flex items-center gap-2 self-start text-sm sm:pt-8">
+            <Checkbox name="vatExempt" defaultChecked={values.vatExempt} /> ไม่คิด VAT
+          </label>
         </div>
       </section>
 

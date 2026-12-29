@@ -17,6 +17,7 @@ export const JobSchema = z
     productGroupId: z.string().nullish().transform((v) => v || null),
     poDate: optDate,
     value: money,
+    vatExempt: z.union([z.boolean(), z.literal("on"), z.literal("")]).transform((v) => v === true || v === "on").default(false),
     cost: optMoney,
     status: z.enum(["NEW", "IN_PROGRESS", "DELIVERED", "BILLED", "PAID", "CANCELLED"]),
     progress: z.coerce.number().int().min(0, "0–100").max(100, "0–100"),
@@ -59,7 +60,7 @@ function toData(viewer: Viewer, j: z.output<typeof JobSchema>) {
   delete (rest as Partial<typeof rest>).customerName;
   return {
     ...rest,
-    vat: vatOf(j.value),
+    vat: j.vatExempt ? 0 : vatOf(j.value),
     productGroupId: j.type === "PRODUCT" ? j.productGroupId : null,
     ownerId: isManagement(viewer) ? ownerId : viewer.id,
     completedDate: j.status === "PAID" || j.status === "DELIVERED" || j.status === "BILLED" ? (j.dueDate ?? null) : null,

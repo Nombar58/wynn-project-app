@@ -70,6 +70,16 @@ describe("job service", () => {
     expect(Number((await updateJob(mgr, j.id, { ...input(), value: 1234.56 })).vat)).toBe(86.42);
   });
 
+  it("charges no VAT on exempt jobs until the option is cleared", async () => {
+    const j = await createJob(mgr, { ...input(), vatExempt: "on" });
+    created.push(j.id);
+    expect([j.vatExempt, Number(j.vat)]).toEqual([true, 0]);
+    expect(Number((await updateJob(mgr, j.id, { ...input(), value: 200_000, vatExempt: "on" })).vat)).toBe(0);
+    // an unticked checkbox is simply missing from the form data
+    const back = await updateJob(mgr, j.id, input());
+    expect([back.vatExempt, Number(back.vat)]).toEqual([false, 7_000]);
+  });
+
   it("stores the product/service type", async () => {
     const j = await createJob(mgr, { ...input(), type: "SERVICE" });
     created.push(j.id);

@@ -126,6 +126,7 @@ model Job {
   poDate         DateTime?     @db.Date
   value          Decimal       @db.Decimal(14, 2)
   vat            Decimal       @default(0) @db.Decimal(14, 2)
+  vatExempt      Boolean       @default(false) // vat stays 0 for this job
   cost           Decimal?      @db.Decimal(14, 2)
   status         JobStatus     @default(NEW)
   progress       Int           @default(0)
