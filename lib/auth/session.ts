@@ -42,7 +42,7 @@ export const getViewerOrNull = cache(async (): Promise<(Viewer & { theme: string
 export async function getViewer({ allowDefaultPassword = false } = {}) {
   const v = await getViewerOrNull();
   if (!v) redirect("/login");
-  if (v.mustChangePassword && !allowDefaultPassword) redirect("/profile?first=1");
+  if (v.mustChangePassword && !allowDefaultPassword) redirect("/profile/password?first=1");
   return v;
 }
 

@@ -50,6 +50,10 @@ model User {
   theme              String   @default("system")
   active             Boolean  @default(true)
   mustChangePassword Boolean  @default(true)
+  position           String   @default("") @db.VarChar(100)
+  phone              String   @default("") @db.VarChar(50)
+  lineId             String   @default("") @db.VarChar(100)
+  mutedTypes         String   @default("") @db.VarChar(500) // notification types they turned off, comma-separated
   createdAt          DateTime @default(now())
 
   jobs          Job[]
@@ -57,6 +61,7 @@ model User {
   issues        Issue[]
   notifications Notification[]
   customers     Customer[]
+  activities    Activity[]
 }
 
 model Company {
@@ -99,6 +104,7 @@ model Customer {
   jobs        Job[]
   quotations  Quotation[]
   issues      Issue[]
+  activities  Activity[]
 
   @@index([createdById])
 }
@@ -141,6 +147,7 @@ model Job {
   milestones   Milestone[]
   installments BillingInstallment[]
   quotation    Quotation?
+  activities   Activity[]
 
   @@index([ownerId])
   @@index([productGroupId])
@@ -211,6 +218,38 @@ model Issue {
   createdAt  DateTime  @default(now())
 
   @@index([ownerId])
+}
+
+enum ActivityType {
+  VISIT
+  MEETING
+  CALL
+  SITE
+  DELIVERY
+  OTHER
+}
+
+/// What a person put on their own calendar. Due dates of jobs, bills, quotes and issues are read from those tables instead.
+model Activity {
+  id         String       @id @default(cuid())
+  ownerId    String
+  owner      User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title      String       @db.VarChar(190)
+  type       ActivityType @default(OTHER)
+  date       DateTime     @db.Date
+  endDate    DateTime?    @db.Date // null = one day
+  startTime  String?      @db.VarChar(5) // "HH:mm", Thai time; null = all day
+  endTime    String?      @db.VarChar(5)
+  jobId      String?
+  job        Job?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  customerId String?
+  customer   Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  note       String       @default("") @db.VarChar(1000)
+  done       Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+
+  @@index([ownerId, date])
+  @@index([date])
 }
 
 model Notification {

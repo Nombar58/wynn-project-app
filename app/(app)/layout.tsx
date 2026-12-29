@@ -47,7 +47,7 @@ export default async function AppLayout({
           <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-6">
             {children}
           </main>
-          <BottomNav user={user} unread={unread} />
+          <BottomNav user={user} />
         </div>
       </div>
     </SidebarProvider>

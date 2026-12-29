@@ -86,6 +86,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
             options: [
               { value: "OPEN", label: "ยังไม่ปิด (New + In progress)" },
               { value: "OVERDUE", label: "ล่าช้า (เลยกำหนดส่ง)" },
+              { value: "DUE_SOON", label: "ส่งภายใน 14 วัน" },
               ...Object.entries(JOB_STATUS).map(([v, s]) => ({ value: v, label: s.label })),
             ],
           },

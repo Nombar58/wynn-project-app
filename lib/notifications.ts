@@ -15,7 +15,7 @@ export function startOfTodayUtc(now = new Date()): Date {
 
 export async function generateNotifications(today = startOfTodayUtc()): Promise<number> {
   const year = today.getUTCFullYear();
-  const [jobs, installments, quotes, issues, companies, sales, managers] = await Promise.all([
+  const [jobs, installments, quotes, issues, companies, sales, users] = await Promise.all([
     prisma.job.findMany({
       where: { dueDate: { not: null }, status: { notIn: ["DELIVERED", "BILLED", "PAID", "CANCELLED"] } },
       select: { id: true, ownerId: true, title: true, dueDate: true, status: true },
@@ -38,7 +38,7 @@ export async function generateNotifications(today = startOfTodayUtc()): Promise<
       where: { status: { not: "CANCELLED" }, poDate: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } },
       _sum: { value: true },
     }),
-    prisma.user.findMany({ where: { role: "MANAGEMENT", active: true }, select: { id: true } }),
+    prisma.user.findMany({ where: { active: true }, select: { id: true, role: true, mutedTypes: true } }),
   ]);
 
   const drafts = evaluateRules({
@@ -57,11 +57,13 @@ export async function generateNotifications(today = startOfTodayUtc()): Promise<
       })),
   });
 
+  const managers = users.filter((u) => u.role === "MANAGEMENT");
+  const muted = new Map(users.map((u) => [u.id, u.mutedTypes.split(",")]));
   const rows = drafts.flatMap((d) => {
     const to = new Set<string>();
     if (d.ownerId) to.add(d.ownerId);
     if (d.alsoManagement) managers.forEach((m) => to.add(m.id));
-    return [...to].map((userId) => ({
+    return [...to].filter((id) => !muted.get(id)?.includes(d.type)).map((userId) => ({
       userId,
       type: d.type,
       entityId: d.entityId,

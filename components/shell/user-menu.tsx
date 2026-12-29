@@ -59,7 +59,7 @@ export function UserMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/profile">
-            <UserRound className="size-4" aria-hidden /> โปรไฟล์ & รหัสผ่าน
+            <UserRound className="size-4" aria-hidden /> โปรไฟล์
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => logout()}>

@@ -21,7 +21,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const OUT = "deploy/database";
-const MODELS = ["User", "Company", "Target", "Customer", "ProductGroup", "Job", "Milestone", "BillingInstallment", "Quotation", "Issue", "Notification", "AppState"];
+const MODELS = ["User", "Company", "Target", "Customer", "ProductGroup", "Job", "Milestone", "BillingInstallment", "Quotation", "Issue", "Activity", "Notification", "AppState"];
 
 function databaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;

@@ -7,6 +7,7 @@ import { KeyRound, Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { changePasswordAction, resetPasswordAction, saveTargetsAction, saveUserAction } from "@/app/(app)/settings/actions";
 import { Field, NativeSelect } from "@/components/shell/form-fields";
+import { PasswordInput } from "@/components/shell/password-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -168,30 +169,30 @@ export function TargetsForm({ year, companies }: { year: number; companies: { id
   );
 }
 
-export function PasswordForm() {
+export function PasswordForm({ next }: { next: string }) {
   const { state, pending, formProps } = useFormAction(changePasswordAction);
   const router = useRouter();
   useEffect(() => {
     if (state.ok) {
       toast.success("เปลี่ยนรหัสผ่านแล้ว");
-      router.push("/");
+      router.push(next);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   const e = state.fieldErrors ?? {};
   return (
-    <form {...formProps} className="max-w-sm space-y-3">
+    <form {...formProps} className="space-y-4">
       <Field label="รหัสผ่านปัจจุบัน" name="current" error={e.current}>
-        <Input id="current" name="current" type="password" autoComplete="current-password" required />
+        <PasswordInput id="current" name="current" autoComplete="current-password" required />
       </Field>
       <Field label="รหัสผ่านใหม่" name="next" hint="อย่างน้อย 8 ตัวอักษร">
-        <Input id="next" name="next" type="password" autoComplete="new-password" minLength={8} required />
+        <PasswordInput id="next" name="next" autoComplete="new-password" minLength={8} required />
       </Field>
       <Field label="ยืนยันรหัสผ่านใหม่" name="confirm" error={e.confirm}>
-        <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required />
+        <PasswordInput id="confirm" name="confirm" autoComplete="new-password" required />
       </Field>
       {state.error && <p className="text-sm text-danger">{state.error}</p>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" className="h-11 w-full sm:h-9" disabled={pending}>
         {pending && <Loader2 className="size-4 animate-spin" aria-hidden />} เปลี่ยนรหัสผ่าน
       </Button>
     </form>

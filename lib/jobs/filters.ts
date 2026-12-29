@@ -22,6 +22,7 @@ const OPEN: JobStatus[] = ["NEW", "IN_PROGRESS"];
 export function jobStatusWhere(status: string | undefined, today: Date): Prisma.JobWhereInput {
   if (!status) return {};
   if (status === "OVERDUE") return { status: { in: OPEN }, dueDate: { lt: today } };
+  if (status === "DUE_SOON") return { status: { in: OPEN }, dueDate: { gte: today, lte: new Date(today.getTime() + 14 * 86_400_000) } };
   if (status === "OPEN") return { status: { in: OPEN } };
   if (status === "NEW" || status === "IN_PROGRESS")
     return { status, OR: [{ dueDate: null }, { dueDate: { gte: today } }] };

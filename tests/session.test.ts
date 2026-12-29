@@ -30,9 +30,9 @@ describe("sessions and accounts", () => {
     await prisma.$disconnect();
   });
 
-  it("keeps a user on the default password on the profile page", async () => {
+  it("keeps a user on the default password on the password page", async () => {
     expect((await getViewer({ allowDefaultPassword: true })).id).toBe(me.id);
-    await expect(getViewer()).rejects.toMatchObject({ digest: expect.stringContaining("/profile") });
+    await expect(getViewer()).rejects.toMatchObject({ digest: expect.stringContaining("/profile/password") });
     await expect(changePassword(me, DEFAULT_PASSWORD, DEFAULT_PASSWORD)).rejects.toThrow();
   });
 

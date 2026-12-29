@@ -19,7 +19,7 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
     return { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง", email };
   }
   await createSession(user.id);
-  redirect(user.mustChangePassword ? "/profile?first=1" : "/");
+  redirect(user.mustChangePassword ? "/profile/password?first=1" : "/");
 }
 
 export async function logout() {
