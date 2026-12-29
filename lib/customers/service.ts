@@ -25,7 +25,7 @@ export const CustomerSchema = z.object({
 
 export class DuplicateCustomer extends Error {
   constructor() {
-    super("มีลูกค้าชื่อนี้อยู่แล้ว");
+    super("มีลูกค้าชื่อนี้อยู่แล้ว ใช้ชื่อนี้สร้างงานหรือใบเสนอราคาได้เลย");
   }
 }
 
@@ -33,6 +33,11 @@ export class DuplicateCustomer extends Error {
 export async function canSeeCustomer(viewer: Viewer, customerId: string): Promise<boolean> {
   if (isManagement(viewer)) return true;
   return (await prisma.customer.count({ where: { id: customerId, ...customerWhere(viewer.id) } })) > 0;
+}
+
+/** The customer typed into a job, quotation or issue; a new name is recorded as added by the viewer. */
+export async function customerIdFor(viewer: Viewer, name: string): Promise<string> {
+  return (await prisma.customer.upsert({ where: { name }, create: { name, createdById: viewer.id }, update: {} })).id;
 }
 
 export async function saveCustomer(viewer: Viewer, input: z.input<typeof CustomerSchema>, id?: string) {

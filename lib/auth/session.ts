@@ -1,15 +1,20 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
-import type { Viewer } from "@/lib/scope-core";
+import { isManagement, type Viewer } from "@/lib/scope-core";
 import { SESSION_COOKIE, signSession, verifySession } from "./token";
 
 const MAX_AGE = 60 * 60 * 24 * 7;
 
+/** Changes whenever the password does, so a reset or change signs out every other device. */
+const passwordStamp = (passwordHash: string) => createHash("sha256").update(passwordHash).digest("base64url").slice(0, 22);
+
 export async function createSession(userId: string) {
-  const token = await signSession(userId, MAX_AGE);
+  const { passwordHash } = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } });
+  const token = await signSession(userId, passwordStamp(passwordHash), MAX_AGE);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -26,15 +31,24 @@ export async function destroySession() {
 
 export const getViewerOrNull = cache(async (): Promise<(Viewer & { theme: string; mustChangePassword: boolean }) | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  const userId = token ? await verifySession(token) : null;
-  if (!userId) return null;
-  const u = await prisma.user.findUnique({ where: { id: userId } });
-  if (!u || !u.active) return null;
+  const session = token ? await verifySession(token) : null;
+  if (!session) return null;
+  const u = await prisma.user.findUnique({ where: { id: session.userId } });
+  if (!u || !u.active || session.stamp !== passwordStamp(u.passwordHash)) return null;
   return { id: u.id, role: u.role, name: u.name, initials: u.initials, theme: u.theme, mustChangePassword: u.mustChangePassword };
 });
 
-export async function getViewer() {
+/** The signed-in user. Anyone still on the default password is sent to change it first. */
+export async function getViewer({ allowDefaultPassword = false } = {}) {
   const v = await getViewerOrNull();
   if (!v) redirect("/login");
+  if (v.mustChangePassword && !allowDefaultPassword) redirect("/profile?first=1");
+  return v;
+}
+
+/** Call in every management-only page: a check in the layout alone does not stop the page's data being sent. */
+export async function requireManagement() {
+  const v = await getViewer();
+  if (!isManagement(v)) notFound();
   return v;
 }

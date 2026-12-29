@@ -6,7 +6,7 @@ import { getViewer } from "@/lib/auth/session";
 export const metadata: Metadata = { title: "โปรไฟล์" };
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ first?: string }> }) {
-  const viewer = await getViewer();
+  const viewer = await getViewer({ allowDefaultPassword: true });
   const first = (await searchParams).first === "1" || viewer.mustChangePassword;
   return (
     <div className="mx-auto max-w-2xl">

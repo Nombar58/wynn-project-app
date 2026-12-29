@@ -3,13 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getViewer } from "@/lib/auth/session";
-import { QuoteSchema, deleteQuote, saveQuote, setQuoteStatus } from "@/lib/quotations/service";
+import { QuoteHasJob, QuoteSchema, deleteQuote, saveQuote, setQuoteStatus } from "@/lib/quotations/service";
 import { AccessDenied } from "@/lib/scope-core";
 import { formToObject, zodErrors, type ActionState } from "@/lib/validation/common";
 
 function fail(e: unknown): ActionState {
   if (e instanceof z.ZodError) return zodErrors(e);
   if (e instanceof AccessDenied) return { error: "ไม่มีสิทธิ์แก้ไขรายการนี้" };
+  if (e instanceof QuoteHasJob) return { error: e.message };
   console.error(e);
   return { error: "บันทึกไม่สำเร็จ กรุณาลองใหม่" };
 }
@@ -31,7 +32,7 @@ export async function setQuoteStatusAction(id: string, status: "OPEN" | "WON" | 
   try {
     const r = await setQuoteStatus(await getViewer(), id, status);
     revalidatePath("/", "layout");
-    return { ok: true, id: r.jobId ?? undefined };
+    return { ok: true, id: r.created ? r.jobId! : undefined };
   } catch (e) {
     return fail(e);
   }

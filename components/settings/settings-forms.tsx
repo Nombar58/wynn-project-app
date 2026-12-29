@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { KeyRound, Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { changePasswordAction, resetPasswordAction, saveTargetsAction, saveUserAction } from "@/app/(app)/settings/actions";
@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useFormAction } from "@/lib/use-form-action";
 import { cn } from "@/lib/utils";
-import type { ActionState } from "@/lib/validation/common";
 
 export function SettingsTabs() {
   const pathname = usePathname();
@@ -40,7 +40,7 @@ export function SettingsTabs() {
 export type UserValues = { id?: string; name: string; initials: string; email: string; role: string; active: boolean };
 
 function UserForm({ values, close }: { values: UserValues; close: () => void }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveUserAction, {});
+  const { state, pending, formProps } = useFormAction(saveUserAction);
   const router = useRouter();
   useEffect(() => {
     if (state.ok) {
@@ -52,7 +52,7 @@ function UserForm({ values, close }: { values: UserValues; close: () => void }) 
   }, [state]);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <DialogHeader>
         <DialogTitle>{values.id ? "แก้ไขผู้ใช้" : "เพิ่มผู้ใช้"}</DialogTitle>
         <DialogDescription>{values.id ? "เปลี่ยนชื่อ อีเมล หรือสิทธิ์" : "ผู้ใช้ใหม่จะต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก"}</DialogDescription>
@@ -138,13 +138,13 @@ export function UserRowActions({ values }: { values: UserValues }) {
 }
 
 export function TargetsForm({ year, companies }: { year: number; companies: { id: string; name: string; amount: number | null; actual: number }[] }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveTargetsAction, {});
+  const { state, pending, formProps } = useFormAction(saveTargetsAction);
   useEffect(() => {
     if (state.ok) toast.success("บันทึกเป้าหมายแล้ว");
     if (state.error) toast.error(state.error);
   }, [state]);
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <input type="hidden" name="year" value={year} />
       <div className="divide-y rounded-2xl border bg-card">
         {companies.map((c) => (
@@ -169,7 +169,7 @@ export function TargetsForm({ year, companies }: { year: number; companies: { id
 }
 
 export function PasswordForm() {
-  const [state, action, pending] = useActionState<ActionState, FormData>(changePasswordAction, {});
+  const { state, pending, formProps } = useFormAction(changePasswordAction);
   const router = useRouter();
   useEffect(() => {
     if (state.ok) {
@@ -180,7 +180,7 @@ export function PasswordForm() {
   }, [state]);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="max-w-sm space-y-3">
+    <form {...formProps} className="max-w-sm space-y-3">
       <Field label="รหัสผ่านปัจจุบัน" name="current" error={e.current}>
         <Input id="current" name="current" type="password" autoComplete="current-password" required />
       </Field>

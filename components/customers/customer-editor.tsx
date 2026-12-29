@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { ActionState } from "@/lib/validation/common";
+import { useFormAction } from "@/lib/use-form-action";
 
 export type CustomerValues = {
   id?: string;
@@ -28,7 +28,7 @@ export type CustomerValues = {
 const blank: CustomerValues = { name: "", taxId: "", industry: "", contactName: "", phone: "", email: "", address: "", note: "" };
 
 function CustomerForm({ values, industries, close }: { values: CustomerValues; industries: string[]; close: () => void }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveCustomerAction, {});
+  const { state, pending, formProps } = useFormAction(saveCustomerAction);
   const router = useRouter();
   useEffect(() => {
     if (!state.ok) return;
@@ -40,7 +40,7 @@ function CustomerForm({ values, industries, close }: { values: CustomerValues; i
   }, [state]);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <DialogHeader>
         <DialogTitle>{values.id ? "แก้ไขข้อมูลลูกค้า" : "เพิ่มลูกค้าใหม่"}</DialogTitle>
         <DialogDescription>ข้อมูลติดต่อและรายละเอียดลูกค้า ใช้ร่วมกันทุกบริษัทในกลุ่ม</DialogDescription>

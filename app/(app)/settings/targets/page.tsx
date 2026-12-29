@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TargetsForm } from "@/components/settings/settings-forms";
+import { requireManagement } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/domain/money";
+import { startOfTodayUtc } from "@/lib/notifications";
 import { sp, type SearchParams } from "@/lib/page-scope";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "เป้าหมายยอดขาย" };
 
 export default async function TargetsPage({ searchParams }: { searchParams: SearchParams }) {
-  const now = new Date().getUTCFullYear();
+  await requireManagement();
+  const now = startOfTodayUtc().getUTCFullYear();
   const raw = Number(sp((await searchParams).year));
   const year = Number.isInteger(raw) && raw >= 2000 && raw <= 2100 ? raw : now;
   const [companies, sales, targetYears] = await Promise.all([

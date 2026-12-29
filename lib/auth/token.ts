@@ -8,8 +8,9 @@ function key() {
   return new TextEncoder().encode(s);
 }
 
-export async function signSession(userId: string, maxAgeSec: number): Promise<string> {
-  return new SignJWT({})
+/** `stamp` ties the session to the password it was opened with. */
+export async function signSession(userId: string, stamp: string, maxAgeSec: number): Promise<string> {
+  return new SignJWT({ stamp })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()
@@ -17,10 +18,10 @@ export async function signSession(userId: string, maxAgeSec: number): Promise<st
     .sign(key());
 }
 
-export async function verifySession(token: string): Promise<string | null> {
+export async function verifySession(token: string): Promise<{ userId: string; stamp: unknown } | null> {
   try {
     const { payload } = await jwtVerify(token, key(), { algorithms: ["HS256"] });
-    return payload.sub ?? null;
+    return payload.sub ? { userId: payload.sub, stamp: payload.stamp } : null;
   } catch {
     return null;
   }

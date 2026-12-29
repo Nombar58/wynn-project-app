@@ -62,7 +62,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Sea
       <FilterBar
         searchPlaceholder="ค้นหางาน, ลูกค้า…"
         filters={[
-          { name: "scope", label: "แสดง", options: [{ value: "open", label: "งานที่ยังไม่ปิด" }, { value: "all", label: "ทุกงานที่มีกำหนดส่ง" }] },
+          { name: "scope", label: "แสดง", defaultValue: "open", options: [{ value: "open", label: "งานที่ยังไม่ปิด" }, { value: "all", label: "ทุกงานที่มีกำหนดส่ง" }] },
           { name: "company", label: "บริษัท", options: companies.map((c) => ({ value: c.code, label: c.name })) },
         ]}
       />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -12,13 +12,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { ActionState } from "@/lib/validation/common";
+import { useFormAction } from "@/lib/use-form-action";
 
 export type IssueValues = { id?: string; companyId: string; customerName: string; ownerId: string; topic: string; problem: string; solution: string; dueDate: string; statusText: string; resolved: boolean };
 type Opts = { companies: { id: string; name: string }[]; customers: string[]; engineers: { id: string; initials: string; name: string }[]; canAssign: boolean };
 
 function IssueForm({ values, opts, close }: { values: IssueValues; opts: Opts; close: () => void }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveIssueAction, {});
+  const { state, pending, formProps } = useFormAction(saveIssueAction);
   const router = useRouter();
   useEffect(() => {
     if (state.ok) {
@@ -30,7 +30,7 @@ function IssueForm({ values, opts, close }: { values: IssueValues; opts: Opts; c
   }, [state]);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <DialogHeader>
         <DialogTitle>{values.id ? "แก้ไขปัญหา / Action" : "เพิ่มปัญหา / Action Plan"}</DialogTitle>
         <DialogDescription>ปัญหา อุปสรรค และแนวทางแก้ไขที่มติประชุมเห็นชอบ</DialogDescription>

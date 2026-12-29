@@ -39,6 +39,18 @@ describe("quotation service", () => {
     expect(again.jobId).toBe(jobId);
   });
 
+  it("cannot reopen a won quote while its job counts as a sale, only after cancelling it", async () => {
+    await expect(setQuoteStatus(pt, quotes[0], "OPEN")).rejects.toThrow(/ยกเลิกหรือลบงาน/);
+    await expect(setQuoteStatus(pt, quotes[0], "LOST")).rejects.toThrow(/ยกเลิกหรือลบงาน/);
+    await prisma.job.update({ where: { id: jobs[0] }, data: { status: "CANCELLED" } });
+    await setQuoteStatus(pt, quotes[0], "OPEN");
+    const q = await prisma.quotation.findUniqueOrThrow({ where: { id: quotes[0] } });
+    expect([q.status, q.probability, q.jobId]).toEqual(["OPEN", 50, null]);
+    const again = await setQuoteStatus(pt, quotes[0], "WON");
+    jobs.push(again.jobId!);
+    expect([again.created, again.jobId === jobs[0]]).toEqual([true, false]);
+  });
+
   it("other engineers cannot change it", async () => {
     await expect(setQuoteStatus(cs, quotes[0], "LOST")).rejects.toThrow();
   });

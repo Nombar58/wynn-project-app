@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { cashInstallments } from "@/lib/queries/installments";
 import { num } from "@/lib/domain/money";
 import { achievementStatus, monthKey, prorated, summarizeByType, summarizeProducts, type AchievementStatus } from "@/lib/domain/metrics";
 import { ownerWhere } from "@/lib/scope-core";
@@ -31,7 +32,7 @@ export async function getDashboard(subject: string | null, year: number, today: 
       orderBy: { value: "desc" },
     }),
     prisma.billingInstallment.findMany({
-      where: { status: { not: "PAID" }, job: own },
+      where: { status: { not: "PAID" }, job: own, ...cashInstallments },
       select: { amount: true, dueDate: true },
     }),
     subject

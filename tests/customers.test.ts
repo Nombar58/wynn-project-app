@@ -6,6 +6,8 @@ import { prisma } from "@/lib/db";
 import { DuplicateCustomer, canSeeCustomer, deleteCustomer, saveCustomer } from "@/lib/customers/service";
 import { getCustomerRows } from "@/lib/queries/customers";
 import { globalSearch } from "@/lib/search/service";
+import { saveIssue } from "@/lib/issues/service";
+import { createJob } from "@/lib/jobs/service";
 import type { Viewer } from "@/lib/scope-core";
 
 let pt: Viewer, cs: Viewer, mgr: Viewer, ptCustomer: string;
@@ -54,6 +56,21 @@ describe("customer service", () => {
     expect((await saveCustomer(cs, { name: "zz-test new lead", phone: "02" }, c.id)).phone).toBe("02");
     await saveCustomer(mgr, { name: "zz-test new lead" }, c.id);
     expect(await canSeeCustomer(cs, c.id)).toBe(true);
+  });
+
+  it("keeps customers typed into a job, quotation or issue visible to that engineer", async () => {
+    const co = await prisma.company.findFirstOrThrow();
+    const j = await createJob(cs, { companyId: co.id, customerName: "zz-test via job", ownerId: null, title: "zz-test", value: 1, status: "NEW", progress: 0, poDate: "", startDate: "", dueDate: "", cost: "" });
+    await prisma.job.delete({ where: { id: j.id } });
+    const i = await saveIssue(cs, { companyId: null, customerName: "zz-test via issue", ownerId: null, topic: "zz-test", dueDate: "" });
+    const own = await prisma.customer.findUniqueOrThrow({ where: { name: "zz-test via job" } });
+    const byIssue = await prisma.customer.findUniqueOrThrow({ where: { name: "zz-test via issue" } });
+    await prisma.customer.update({ where: { id: byIssue.id }, data: { createdById: null } });
+    expect([await canSeeCustomer(cs, own.id), await canSeeCustomer(cs, byIssue.id), await canSeeCustomer(pt, own.id)]).toEqual([true, true, false]);
+    // a refused edit must not leave a customer behind
+    await expect(saveIssue(pt, { companyId: null, customerName: "zz-test refused", ownerId: null, topic: "x", dueDate: "" }, i.id)).rejects.toThrow();
+    expect(await prisma.customer.findUnique({ where: { name: "zz-test refused" } })).toBeNull();
+    await prisma.issue.delete({ where: { id: i.id } });
   });
 
   it("only management deletes, and only unused customers", async () => {

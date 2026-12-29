@@ -6,7 +6,7 @@ import { getViewer } from "@/lib/auth/session";
 
 export async function saveTheme(theme: string) {
   if (!["light", "dark", "system"].includes(theme)) return;
-  const v = await getViewer();
+  const v = await getViewer({ allowDefaultPassword: true });
   await prisma.user.update({ where: { id: v.id }, data: { theme } });
 }
 

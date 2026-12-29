@@ -71,7 +71,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: S
       <FilterBar
         searchPlaceholder="ค้นหาเลขที่, ลูกค้า, ชื่องาน…"
         filters={[
-          { name: "status", label: "สถานะ", options: [{ value: "ALL", label: "ทั้งหมด" }, ...Object.entries(QUOTE_STATUS).map(([v, s]) => ({ value: v, label: s.label }))] },
+          { name: "status", label: "สถานะ", defaultValue: openId ? "ALL" : "OPEN", options: [{ value: "ALL", label: "ทุกสถานะ" }, ...Object.entries(QUOTE_STATUS).map(([v, s]) => ({ value: v, label: s.label }))] },
           { name: "company", label: "บริษัท", options: companyCodes.map((c) => ({ value: c.code, label: c.name })) },
         ]}
       />

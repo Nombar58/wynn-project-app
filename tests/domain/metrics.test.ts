@@ -6,6 +6,7 @@ import {
   marginOf,
   prorated,
   rankProducts,
+  settlement,
   summarizeByType,
   summarizeProducts,
   weightedPipeline,
@@ -99,5 +100,16 @@ describe("product ranking", () => {
   it("ranks by sales or PO count and leaves the rest unranked at the end", () => {
     expect(rankProducts(rows, "sales").map((r) => [r.id, r.rank])).toEqual([["tallow", 1], ["crumbs", 2], ["other", null], [null, null]]);
     expect(rankProducts(rows, "jobs")[0]).toMatchObject({ id: "crumbs", rank: 1, jobs: 2 });
+  });
+});
+
+describe("settlement", () => {
+  it.each([
+    ["open job: the rest is outstanding", "IN_PROGRESS", [{ amount: 40, status: "PAID" }], { received: 40, outstanding: 67 }],
+    ["paid job without installments is settled in full", "PAID", [], { received: 107, outstanding: 0 }],
+    ["paid job with installments follows them", "PAID", [{ amount: 100, status: "PAID" }, { amount: 7, status: "INVOICED" }], { received: 100, outstanding: 7 }],
+    ["cancelled job owes nothing", "CANCELLED", [{ amount: 40, status: "PAID" }, { amount: 67, status: "PLANNED" }], { received: 40, outstanding: 0 }],
+  ])("%s", (_, status, inst, want) => {
+    expect(settlement(status, 107, inst)).toEqual(want);
   });
 });

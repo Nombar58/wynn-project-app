@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getViewer } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
-import { marginOf } from "@/lib/domain/metrics";
+import { marginOf, settlement } from "@/lib/domain/metrics";
 import { formatPct, formatThb, num } from "@/lib/domain/money";
 import { getJobForViewer } from "@/lib/jobs/service";
 import { JOB_STATUS, JOB_TYPE, JOB_TYPE_NONE, fmtDate, toInputDate } from "@/lib/format";
@@ -31,7 +31,7 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
   const m = marginOf(value, cost);
   const inst = job.installments.map((i) => ({ ...i, amount: num(i.amount) }));
   const invoiced = inst.filter((i) => i.status !== "PLANNED").reduce((a, i) => a + i.amount, 0);
-  const paid = inst.filter((i) => i.status === "PAID").reduce((a, i) => a + i.amount, 0);
+  const { received: paid, outstanding } = settlement(job.status, value + vat, inst);
   const scheduled = inst.reduce((a, i) => a + i.amount, 0);
   const open = job.status === "NEW" || job.status === "IN_PROGRESS";
   const late = open && job.dueDate && job.dueDate < today;
@@ -100,9 +100,9 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
             <ProgressBar value={job.progress} tone={job.progress >= 100 ? "good" : "info"} />
           </div>
         </Panel>
-        <Panel title="การรับเงิน" description={`วางบิลแล้ว ${formatThb(invoiced, { compact: true })}`}>
+        <Panel title="การรับเงิน" description={job.status === "PAID" && !inst.length ? "ไม่ได้บันทึกงวดวางบิล" : `วางบิลแล้ว ${formatThb(invoiced, { compact: true })}`}>
           <div className="text-2xl font-semibold tabular-nums">{formatThb(paid)}</div>
-          <div className="mt-1 text-xs text-muted-foreground">ค้างรับ {formatThb(Math.max(0, value + vat - paid), { compact: true })} {job.vatExempt ? "(ไม่คิด VAT)" : "(รวม VAT)"}</div>
+          <div className="mt-1 text-xs text-muted-foreground">ค้างรับ {formatThb(outstanding, { compact: true })} {job.vatExempt ? "(ไม่คิด VAT)" : "(รวม VAT)"}</div>
         </Panel>
       </div>
 

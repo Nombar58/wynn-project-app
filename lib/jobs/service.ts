@@ -1,7 +1,9 @@
 import "server-only";
 import { z } from "zod";
+import { customerIdFor } from "@/lib/customers/service";
 import { prisma } from "@/lib/db";
 import { vatOf } from "@/lib/domain/money";
+import { startOfTodayUtc } from "@/lib/notifications";
 import { AccessDenied, assertCanAccess, assertManagement, isManagement, ownerWhere, resolveSubject, type Viewer } from "@/lib/scope-core";
 import { money, optDate, optId, optMoney } from "@/lib/validation/common";
 
@@ -44,10 +46,6 @@ export const InstallmentSchema = z.object({
   status: z.enum(["PLANNED", "INVOICED", "PAID"]),
 });
 
-async function customerIdFor(name: string) {
-  return (await prisma.customer.upsert({ where: { name }, create: { name }, update: {} })).id;
-}
-
 async function loadOwned(viewer: Viewer, jobId: string) {
   const job = await prisma.job.findUnique({ where: { id: jobId }, select: { id: true, ownerId: true } });
   if (!job) throw new AccessDenied();
@@ -69,14 +67,14 @@ function toData(viewer: Viewer, j: z.output<typeof JobSchema>) {
 
 export async function createJob(viewer: Viewer, input: JobInput) {
   const j = JobSchema.parse(input);
-  return prisma.job.create({ data: { ...toData(viewer, j), customerId: await customerIdFor(j.customerName) } });
+  return prisma.job.create({ data: { ...toData(viewer, j), customerId: await customerIdFor(viewer, j.customerName) } });
 }
 
 export async function updateJob(viewer: Viewer, id: string, input: JobInput) {
   await loadOwned(viewer, id);
   const j = JobSchema.parse(input);
   const data = toData(viewer, j);
-  return prisma.job.update({ where: { id }, data: { ...data, completedDate: undefined, customerId: await customerIdFor(j.customerName) } });
+  return prisma.job.update({ where: { id }, data: { ...data, completedDate: undefined, customerId: await customerIdFor(viewer, j.customerName) } });
 }
 
 export async function deleteJob(viewer: Viewer, id: string) {
@@ -127,7 +125,7 @@ export async function deleteMilestone(viewer: Viewer, jobId: string, id: string)
 export async function saveInstallment(viewer: Viewer, jobId: string, input: z.input<typeof InstallmentSchema>, id?: string) {
   await loadOwned(viewer, jobId);
   const i = InstallmentSchema.parse(input);
-  const data = { ...i, paidDate: i.status === "PAID" ? (i.paidDate ?? i.dueDate ?? new Date()) : i.paidDate };
+  const data = { ...i, paidDate: i.status === "PAID" ? (i.paidDate ?? startOfTodayUtc()) : null };
   if (id) {
     const r = await prisma.billingInstallment.updateMany({ where: { id, jobId }, data });
     if (!r.count) throw new AccessDenied();

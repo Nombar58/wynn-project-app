@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -10,10 +10,10 @@ import { Field } from "@/components/shell/form-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import type { ActionState } from "@/lib/validation/common";
+import { useFormAction } from "@/lib/use-form-action";
 
 function GroupForm({ id, name, close }: { id?: string; name: string; close: () => void }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveProductGroupAction, {});
+  const { state, pending, formProps } = useFormAction(saveProductGroupAction);
   const router = useRouter();
   useEffect(() => {
     if (!state.ok) return;
@@ -23,7 +23,7 @@ function GroupForm({ id, name, close }: { id?: string; name: string; close: () =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <DialogHeader>
         <DialogTitle>{id ? "เปลี่ยนชื่อกลุ่มสินค้า" : "เพิ่มกลุ่มสินค้า"}</DialogTitle>
         <DialogDescription>{id ? "งานเดิมในกลุ่มนี้จะแสดงชื่อใหม่" : "เลือกกลุ่มนี้ได้ในฟอร์มงานทันที"}</DialogDescription>

@@ -11,7 +11,7 @@ export const UserSchema = z.object({
   initials: z.string().trim().toUpperCase().min(1, "กรอกชื่อย่อ").max(10),
   email: z.string().trim().toLowerCase().email("อีเมลไม่ถูกต้อง"),
   role: z.enum(["MANAGEMENT", "SALE_ENGINEER"]),
-  active: z.union([z.boolean(), z.literal("on"), z.literal("")]).transform((v) => v === true || v === "on").default(true),
+  active: z.union([z.boolean(), z.literal("on"), z.literal("")]).transform((v) => v === true || v === "on").default(false),
 });
 
 export async function saveUser(viewer: Viewer, input: z.input<typeof UserSchema>, id?: string) {
@@ -59,6 +59,7 @@ export async function deleteProductGroup(viewer: Viewer, id: string) {
 }
 
 export async function changePassword(viewer: Viewer, current: string, next: string) {
+  if (next === DEFAULT_PASSWORD) throw new Error("รหัสผ่านใหม่ต้องไม่ใช่รหัสผ่านเริ่มต้น");
   if (next.length < 8) throw new Error("รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร");
   const u = await prisma.user.findUnique({ where: { id: viewer.id } });
   if (!u || !(await verifyPassword(current, u.passwordHash))) throw new AccessDenied();

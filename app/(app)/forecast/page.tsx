@@ -5,6 +5,7 @@ import { KpiCard, PageHeader, Panel, StatusPill } from "@/components/shell/ui";
 import { ViewAsSelect } from "@/components/shell/view-as-select";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { prisma } from "@/lib/db";
+import { cashInstallments } from "@/lib/queries/installments";
 import { monthKey, weightedPipeline } from "@/lib/domain/metrics";
 import { formatPct, formatThb, num } from "@/lib/domain/money";
 import { fmtMonth } from "@/lib/format";
@@ -26,7 +27,7 @@ export default async function ForecastPage({ searchParams }: { searchParams: Sea
   const [jobs, quotes, inst, targets] = await Promise.all([
     prisma.job.findMany({ where: { ...own, status: { not: "CANCELLED" }, poDate: { gte: yStart, lt: horizonEnd } }, select: { value: true, poDate: true } }),
     prisma.quotation.findMany({ where: { ...own, status: "OPEN" }, select: { value: true, probability: true, expectedClose: true, status: true } }),
-    prisma.billingInstallment.findMany({ where: { job: own, dueDate: { gte: yStart, lt: horizonEnd } }, select: { amount: true, dueDate: true } }),
+    prisma.billingInstallment.findMany({ where: { job: own, ...cashInstallments, dueDate: { gte: yStart, lt: horizonEnd } }, select: { amount: true, dueDate: true } }),
     subject ? Promise.resolve([]) : prisma.target.findMany({ where: { year, month: null } }),
   ]);
 

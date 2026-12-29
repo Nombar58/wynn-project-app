@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { cashInstallments } from "@/lib/queries/installments";
 import { num } from "@/lib/domain/money";
 import { evaluateRules } from "@/lib/domain/notify-rules";
 
@@ -20,7 +21,7 @@ export async function generateNotifications(today = startOfTodayUtc()): Promise<
       select: { id: true, ownerId: true, title: true, dueDate: true, status: true },
     }),
     prisma.billingInstallment.findMany({
-      where: { status: { not: "PAID" }, dueDate: { not: null } },
+      where: { status: { not: "PAID" }, dueDate: { not: null }, ...cashInstallments },
       select: { id: true, jobId: true, label: true, dueDate: true, status: true, job: { select: { ownerId: true, title: true } } },
     }),
     prisma.quotation.findMany({

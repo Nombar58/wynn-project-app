@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { UserDialog, UserRowActions } from "@/components/settings/settings-forms";
 import { StatusPill } from "@/components/shell/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { requireManagement } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 
 export const metadata: Metadata = { title: "ผู้ใช้ & สิทธิ์" };
 
 export default async function UsersPage() {
+  await requireManagement();
   const users = await prisma.user.findMany({ orderBy: [{ role: "asc" }, { initials: "asc" }], include: { _count: { select: { jobs: true } } } });
   return (
     <>

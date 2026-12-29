@@ -15,6 +15,11 @@ export function fmtMonth(key: string): string {
   return monthFmt.format(new Date(Date.UTC(y, m - 1, 1)));
 }
 
+/** Today in Thailand (UTC+7) as yyyy-mm-dd, on server and client alike. */
+export function todayInput(): string {
+  return new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
 /** yyyy-mm-dd for <input type=date> */
 export function toInputDate(d: Date | null | undefined): string {
   return d ? d.toISOString().slice(0, 10) : "";

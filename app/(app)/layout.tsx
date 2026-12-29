@@ -14,7 +14,7 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const viewer = await getViewer();
+  const viewer = await getViewer({ allowDefaultPassword: true });
   await maybeGenerateNotifications();
   const [unread, latest] = await Promise.all([
     prisma.notification.count({ where: { userId: viewer.id, read: false } }),

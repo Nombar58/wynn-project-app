@@ -104,3 +104,12 @@ export function cashflowByMonth(
   }
   return [...m.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
+
+/** Received and still owed on a job (gross = incl. VAT). A PAID job without installments was settled in full. */
+export function settlement(status: string, gross: number, installments: { amount: number; status: string }[]) {
+  const sum = (paid: boolean) => installments.filter((i) => (i.status === "PAID") === paid).reduce((a, i) => a + i.amount, 0);
+  const received = sum(true);
+  if (status === "CANCELLED") return { received, outstanding: 0 };
+  if (status === "PAID") return installments.length ? { received, outstanding: sum(false) } : { received: gross, outstanding: 0 };
+  return { received, outstanding: Math.max(0, gross - received) };
+}

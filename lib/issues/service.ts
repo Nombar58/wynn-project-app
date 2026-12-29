@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { customerIdFor } from "@/lib/customers/service";
 import { prisma } from "@/lib/db";
 import { AccessDenied, assertCanAccess, isManagement, type Viewer } from "@/lib/scope-core";
 import { optDate, optId } from "@/lib/validation/common";
@@ -25,12 +26,10 @@ async function loadOwned(viewer: Viewer, id: string) {
 
 export async function saveIssue(viewer: Viewer, input: z.input<typeof IssueSchema>, id?: string) {
   const { customerName, ownerId, ...rest } = IssueSchema.parse(input);
-  const customerId = customerName ? (await prisma.customer.upsert({ where: { name: customerName }, create: { name: customerName }, update: {} })).id : null;
+  if (id) await loadOwned(viewer, id);
+  const customerId = customerName ? await customerIdFor(viewer, customerName) : null;
   const data = { ...rest, customerId, ownerId: isManagement(viewer) ? ownerId : viewer.id };
-  if (id) {
-    await loadOwned(viewer, id);
-    return prisma.issue.update({ where: { id }, data });
-  }
+  if (id) return prisma.issue.update({ where: { id }, data });
   return prisma.issue.create({ data });
 }
 

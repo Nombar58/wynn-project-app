@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { saveJobAction } from "@/app/(app)/jobs/actions";
 import { Field, NativeSelect } from "@/components/shell/form-fields";
@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { JOB_TYPE } from "@/lib/format";
-import type { ActionState } from "@/lib/validation/common";
+import { useFormAction } from "@/lib/use-form-action";
 
 export type JobFormValues = {
   id?: string;
@@ -57,13 +57,13 @@ export function JobForm({
   productGroups: { id: string; name: string }[];
   canAssign: boolean;
 }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveJobAction, {});
+  const { state, pending, formProps } = useFormAction(saveJobAction);
   const [type, setType] = useState(values.type);
   const e = state.fieldErrors ?? {};
   const err = (n: string) => ({ "aria-invalid": !!e[n] || undefined, "aria-describedby": e[n] ? `${n}-error` : undefined });
 
   return (
-    <form action={action} className="space-y-6">
+    <form {...formProps} className="space-y-6">
       {values.id && <input type="hidden" name="id" value={values.id} />}
       <section className="rounded-2xl border bg-card p-5">
         <h2 className="mb-4 text-sm font-semibold">ข้อมูลงาน</h2>

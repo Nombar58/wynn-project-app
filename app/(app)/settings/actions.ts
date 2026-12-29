@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getViewer } from "@/lib/auth/session";
+import { createSession, getViewer } from "@/lib/auth/session";
 import { AccessDenied } from "@/lib/scope-core";
 import { UserSchema, changePassword, deleteProductGroup, resetPassword, saveProductGroup, saveTarget, saveUser } from "@/lib/settings/service";
 import { formToObject, zodErrors, type ActionState } from "@/lib/validation/common";
@@ -78,7 +78,9 @@ export async function changePasswordAction(_: ActionState, form: FormData): Prom
   const next = String(form.get("next") ?? "");
   if (next !== String(form.get("confirm") ?? "")) return { error: "รหัสผ่านใหม่ไม่ตรงกัน", fieldErrors: { confirm: "รหัสผ่านไม่ตรงกัน" } };
   try {
-    await changePassword(await getViewer(), String(form.get("current") ?? ""), next);
+    const viewer = await getViewer({ allowDefaultPassword: true });
+    await changePassword(viewer, String(form.get("current") ?? ""), next);
+    await createSession(viewer.id); // the old session ended with the old password
   } catch (e) {
     if (e instanceof AccessDenied) return { error: "รหัสผ่านปัจจุบันไม่ถูกต้อง", fieldErrors: { current: "ไม่ถูกต้อง" } };
     return fail(e);

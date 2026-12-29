@@ -4,6 +4,8 @@ vi.mock("server-only", () => ({}));
 
 import { prisma } from "@/lib/db";
 import { JobSchema, createJob, getJobForViewer, saveInstallment, updateJob, assignOwner } from "@/lib/jobs/service";
+import { startOfTodayUtc } from "@/lib/notifications";
+import { cashInstallments } from "@/lib/queries/installments";
 import type { Viewer } from "@/lib/scope-core";
 
 let pt: Viewer, cs: Viewer, mgr: Viewer, companyId: string;
@@ -78,6 +80,32 @@ describe("job service", () => {
     // an unticked checkbox is simply missing from the form data
     const back = await updateJob(mgr, j.id, input());
     expect([back.vatExempt, Number(back.vat)]).toEqual([false, 7_000]);
+  });
+
+  it("dates a received installment today unless told otherwise, and clears the date when undone", async () => {
+    const j = await createJob(mgr, input());
+    created.push(j.id);
+    const inst = { label: "Final", amount: 1, status: "PAID" as const, invoiceDate: "", dueDate: "2099-01-15", paidDate: "" };
+    await saveInstallment(mgr, j.id, inst);
+    const read = () => prisma.billingInstallment.findFirstOrThrow({ where: { jobId: j.id } });
+    const i = await read();
+    expect(i.paidDate).toEqual(startOfTodayUtc());
+    await saveInstallment(mgr, j.id, { ...inst, paidDate: "2026-12-01" }, i.id);
+    expect((await read()).paidDate).toEqual(new Date("2026-12-01T00:00:00Z"));
+    await saveInstallment(mgr, j.id, { ...inst, status: "PLANNED", paidDate: "2026-12-01" }, i.id);
+    expect((await read()).paidDate).toBeNull();
+  });
+
+  it("drops unpaid installments of cancelled jobs from cash, keeping money already received", async () => {
+    const j = await createJob(mgr, input());
+    created.push(j.id);
+    const inst = { label: "Down", amount: 1, invoiceDate: "", dueDate: "2026-12-01", paidDate: "" };
+    await saveInstallment(mgr, j.id, { ...inst, status: "PAID" });
+    await saveInstallment(mgr, j.id, { ...inst, status: "PLANNED" });
+    const count = () => prisma.billingInstallment.count({ where: { jobId: j.id, ...cashInstallments } });
+    expect(await count()).toBe(2);
+    await updateJob(mgr, j.id, { ...input(), status: "CANCELLED" });
+    expect(await count()).toBe(1);
   });
 
   it("stores the product/service type", async () => {

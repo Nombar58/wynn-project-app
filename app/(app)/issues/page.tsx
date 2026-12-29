@@ -50,7 +50,7 @@ export default async function IssuesPage({ searchParams }: { searchParams: Searc
       />
       <FilterBar
         searchPlaceholder="ค้นหาหัวข้อ, รายละเอียด…"
-        filters={[{ name: "show", label: "แสดง", options: [{ value: "open", label: "ยังไม่เสร็จ" }, { value: "done", label: "เสร็จแล้ว" }, { value: "all", label: "ทั้งหมด" }] }]}
+        filters={[{ name: "show", label: "แสดง", defaultValue: "open", options: [{ value: "open", label: "ยังไม่เสร็จ" }, { value: "done", label: "เสร็จแล้ว" }, { value: "all", label: "ทั้งหมด" }] }]}
       />
       {issues.length === 0 ? (
         <EmptyState title="ไม่มีรายการ" />

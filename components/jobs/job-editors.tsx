@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { formatThb } from "@/lib/domain/money";
 import { INSTALLMENT_STATUS, fmtDate } from "@/lib/format";
+import { useFormAction } from "@/lib/use-form-action";
 import type { ActionState } from "@/lib/validation/common";
 
 export function ConfirmDelete({ label, onConfirm, title = "ยืนยันการลบ", description }: { label?: string; title?: string; description: string; onConfirm: () => Promise<ActionState | void> }) {
@@ -117,11 +118,11 @@ function MilestoneDialog({ jobId, m, trigger }: { jobId: string; m?: Milestone; 
 }
 
 function MilestoneForm({ jobId, m, close }: { jobId: string; m?: Milestone; close: () => void }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveMilestoneAction, {});
+  const { state, pending, formProps } = useFormAction(saveMilestoneAction);
   useCloseOnSuccess(state, close, "บันทึกขั้นตอนแล้ว");
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <DialogHeader>
         <DialogTitle>{m ? "แก้ไขขั้นตอน" : "เพิ่มขั้นตอน (Milestone)"}</DialogTitle>
         <DialogDescription>เช่น ออกแบบ, สั่งของ, ติดตั้ง, ส่งมอบ</DialogDescription>
@@ -221,11 +222,11 @@ function InstallmentDialog({ jobId, i, trigger, suggested }: { jobId: string; i?
 }
 
 function InstallmentForm({ jobId, i, suggested, close }: { jobId: string; i?: Installment; suggested?: number; close: () => void }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveInstallmentAction, {});
+  const { state, pending, formProps } = useFormAction(saveInstallmentAction);
   useCloseOnSuccess(state, close, "บันทึกงวดแล้ว");
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <DialogHeader>
         <DialogTitle>{i ? "แก้ไขงวดวางบิล" : "เพิ่มงวดวางบิล / รับเงิน"}</DialogTitle>
         <DialogDescription>ใช้คำนวณ Cash Flow และแจ้งเตือนครบกำหนดรับเงิน</DialogDescription>
@@ -252,7 +253,7 @@ function InstallmentForm({ jobId, i, suggested, close }: { jobId: string; i?: In
             <option value="PAID">รับเงินแล้ว</option>
           </NativeSelect>
         </Field>
-        <Field label="วันที่รับเงินจริง" name="paidDate" error={e.paidDate}>
+        <Field label="วันที่รับเงินจริง" name="paidDate" error={e.paidDate} hint="ใช้เมื่อสถานะเป็นรับเงินแล้ว เว้นว่าง = วันนี้">
           <Input id="paidDate" name="paidDate" type="date" defaultValue={i?.paidDate} />
         </Field>
       </div>

@@ -6,6 +6,7 @@ import { EmptyState, KpiCard, PageHeader, Panel, StatusPill } from "@/components
 import { ViewAsSelect } from "@/components/shell/view-as-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { prisma } from "@/lib/db";
+import { cashInstallments } from "@/lib/queries/installments";
 import { cashflowByMonth, monthKey } from "@/lib/domain/metrics";
 import { formatThb, num } from "@/lib/domain/money";
 import { fmtDate } from "@/lib/format";
@@ -23,7 +24,7 @@ export default async function CashflowPage({ searchParams }: { searchParams: Sea
 
   const [inst, openJobs] = await Promise.all([
     prisma.billingInstallment.findMany({
-      where: { job: own },
+      where: { job: own, ...cashInstallments },
       include: { job: { select: { id: true, title: true, customer: { select: { name: true } }, owner: { select: { initials: true } } } } },
       orderBy: { dueDate: "asc" },
     }),

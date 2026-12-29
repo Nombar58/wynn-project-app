@@ -1,7 +1,9 @@
 import "server-only";
 import { z } from "zod";
+import { customerIdFor } from "@/lib/customers/service";
 import { prisma } from "@/lib/db";
 import { vatOf } from "@/lib/domain/money";
+import { startOfTodayUtc } from "@/lib/notifications";
 import { AccessDenied, assertCanAccess, isManagement, type Viewer } from "@/lib/scope-core";
 import { money, optDate, optId } from "@/lib/validation/common";
 
@@ -28,12 +30,10 @@ async function loadOwned(viewer: Viewer, id: string) {
 
 export async function saveQuote(viewer: Viewer, input: QuoteInput, id?: string) {
   const { customerName, ownerId, ...q } = QuoteSchema.parse(input);
-  const customerId = (await prisma.customer.upsert({ where: { name: customerName }, create: { name: customerName }, update: {} })).id;
+  if (id) await loadOwned(viewer, id);
+  const customerId = await customerIdFor(viewer, customerName);
   const data = { ...q, customerId, ownerId: isManagement(viewer) ? ownerId : viewer.id };
-  if (id) {
-    await loadOwned(viewer, id);
-    return prisma.quotation.update({ where: { id }, data });
-  }
+  if (id) return prisma.quotation.update({ where: { id }, data });
   return prisma.quotation.create({ data });
 }
 
@@ -42,14 +42,27 @@ export async function deleteQuote(viewer: Viewer, id: string) {
   await prisma.quotation.delete({ where: { id } });
 }
 
-/** WON creates a Job from the quotation (once); LOST/OPEN just change status. */
-export async function setQuoteStatus(viewer: Viewer, id: string, status: "OPEN" | "WON" | "LOST"): Promise<{ jobId: string | null }> {
-  const q = await loadOwned(viewer, id);
-  if (status !== "WON" || q.jobId) {
-    await prisma.quotation.update({ where: { id }, data: { status } });
-    return { jobId: q.jobId };
+export class QuoteHasJob extends Error {
+  constructor() {
+    super("ใบเสนอราคานี้สร้างงานไปแล้ว ให้ยกเลิกหรือลบงานนั้นก่อน ไม่เช่นนั้นยอดจะถูกนับซ้ำ");
   }
-  const today = new Date();
+}
+
+/** WON creates a Job from the quotation (once). Leaving WON needs that job cancelled or deleted, or the amount would count twice. */
+export async function setQuoteStatus(viewer: Viewer, id: string, status: "OPEN" | "WON" | "LOST"): Promise<{ jobId: string | null; created: boolean }> {
+  const q = await loadOwned(viewer, id);
+  const linked = q.jobId ? await prisma.job.findUnique({ where: { id: q.jobId }, select: { status: true } }) : null;
+  const live = !!linked && linked.status !== "CANCELLED";
+  if (status !== "WON") {
+    if (live) throw new QuoteHasJob();
+    // a won quote sits at 100%; back in follow-up it needs a fresh estimate
+    await prisma.quotation.update({ where: { id }, data: { status, jobId: null, ...(status === "OPEN" && q.status === "WON" ? { probability: 50 } : {}) } });
+    return { jobId: null, created: false };
+  }
+  if (live) {
+    await prisma.quotation.update({ where: { id }, data: { status } });
+    return { jobId: q.jobId, created: false };
+  }
   const job = await prisma.$transaction(async (tx) => {
     const j = await tx.job.create({
       data: {
@@ -59,7 +72,7 @@ export async function setQuoteStatus(viewer: Viewer, id: string, status: "OPEN" 
         title: q.title,
         value: q.value,
         vat: vatOf(Number(q.value)),
-        poDate: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())),
+        poDate: startOfTodayUtc(),
         status: "NEW",
         statusNote: `จากใบเสนอราคา ${q.quoteNumber}`.trim(),
       },
@@ -67,5 +80,5 @@ export async function setQuoteStatus(viewer: Viewer, id: string, status: "OPEN" 
     await tx.quotation.update({ where: { id }, data: { status: "WON", probability: 100, jobId: j.id } });
     return j;
   });
-  return { jobId: job.id };
+  return { jobId: job.id, created: true };
 }

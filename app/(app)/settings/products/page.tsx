@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductGroupActions, ProductGroupDialog } from "@/components/settings/product-groups";
+import { requireManagement } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { formatThb, num } from "@/lib/domain/money";
 
 export const metadata: Metadata = { title: "กลุ่มสินค้า" };
 
 export default async function ProductGroupsPage() {
+  await requireManagement();
   const [groups, sums] = await Promise.all([
     prisma.productGroup.findMany({ orderBy: [{ isOther: "asc" }, { name: "asc" }], include: { _count: { select: { jobs: true } } } }),
     prisma.job.groupBy({ by: ["productGroupId"], where: { status: { not: "CANCELLED" } }, _sum: { value: true } }),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { ActionState } from "@/lib/validation/common";
+import { todayInput } from "@/lib/format";
+import { useFormAction } from "@/lib/use-form-action";
 
 export type QuoteValues = {
   id?: string;
@@ -30,7 +31,7 @@ export type QuoteValues = {
 type Opts = { companies: { id: string; name: string }[]; customers: string[]; engineers: { id: string; initials: string; name: string }[]; canAssign: boolean };
 
 function QuoteForm({ values, opts, close }: { values: QuoteValues; opts: Opts; close: () => void }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveQuoteAction, {});
+  const { state, pending, formProps } = useFormAction(saveQuoteAction);
   const router = useRouter();
   useEffect(() => {
     if (state.ok) {
@@ -42,7 +43,7 @@ function QuoteForm({ values, opts, close }: { values: QuoteValues; opts: Opts; c
   }, [state]);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <DialogHeader>
         <DialogTitle>{values.id ? "แก้ไขใบเสนอราคา" : "ใบเสนอราคาใหม่"}</DialogTitle>
         <DialogDescription>มูลค่า × % โอกาสปิด ใช้คำนวณ Forecast</DialogDescription>
@@ -113,7 +114,7 @@ function QuoteForm({ values, opts, close }: { values: QuoteValues; opts: Opts; c
 
 export function QuoteDialog({ values, opts, trigger, defaultOpen = false }: { values?: QuoteValues; opts: Opts; trigger?: React.ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
-  const blank: QuoteValues = { companyId: "", customerName: "", ownerId: "none", quoteNumber: "", title: "", value: "", quoteDate: new Date().toISOString().slice(0, 10), expectedClose: "", probability: "50", note: "" };
+  const blank: QuoteValues = { companyId: "", customerName: "", ownerId: "none", quoteNumber: "", title: "", value: "", quoteDate: todayInput(), expectedClose: "", probability: "50", note: "" };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
