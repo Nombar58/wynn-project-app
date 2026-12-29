@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Job } from "@prisma/client";
 import { PrintButton, MonthPicker } from "@/components/report/report-controls";
+import { ReportSection as Section } from "@/components/report/report-section";
 import { StatusPill } from "@/components/shell/ui";
 import { prisma } from "@/lib/db";
 import { achievementStatus, prorated } from "@/lib/domain/metrics";
@@ -13,17 +14,6 @@ import { ownerWhere } from "@/lib/scope-core";
 export const metadata: Metadata = { title: "รายงานประชุม" };
 
 type JobRow = Job & { company: { name: string }; customer: { name: string }; owner: { initials: string } | null };
-
-function Section({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
-  return (
-    <section className="mb-6 break-inside-avoid">
-      <h2 className="mb-2 text-sm font-semibold text-primary">
-        {n}. {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 const th = "border-b bg-muted/60 px-2 py-1.5 text-left text-xs font-medium";
 const td = "border-b px-2 py-1.5 align-top text-xs";
@@ -102,13 +92,15 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
   const tot = perf.reduce((a, p) => ({ target: a.target + p.target, actual: a.actual + p.actual }), { target: 0, actual: 0 });
   const qTotal = quotes.reduce((a, q) => a + num(q.value), 0);
 
+  const brief = (rows: { value: unknown }[], unit = "งาน") => `${rows.length} ${unit} · ${formatThb(rows.reduce((a, r) => a + num(r.value as never), 0), { compact: true })}`;
+
   return (
     <div className="mx-auto max-w-[1100px]">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <MonthPicker value={month} />
         <PrintButton />
       </div>
-      <article className="rounded-2xl border bg-card p-6 print:border-0 print:p-0">
+      <article className="rounded-2xl border bg-card p-4 md:p-6 print:border-0 print:p-0">
         <header className="mb-6 border-b pb-4 text-center">
           <h1 className="text-lg font-semibold">แบบบันทึกการประชุมติดตามยอดขายประจำเดือน (Sales Follow-up Minutes)</h1>
           <p className="text-sm text-muted-foreground">
@@ -117,7 +109,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
           </p>
         </header>
 
-        <Section n="1" title="สรุปภาพรวมยอดขายเปรียบเทียบเป้าหมาย (Sales Performance)">
+        <Section n="1" title="สรุปภาพรวมยอดขายเปรียบเทียบเป้าหมาย (Sales Performance)" summary={`ทำได้ ${formatThb(tot.actual, { compact: true })}${tot.target ? ` จากเป้า ${formatThb(tot.target, { compact: true })} (${formatPct(tot.actual / tot.target)})` : ""}`}>
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[640px] border-collapse">
               <thead>
@@ -153,14 +145,14 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
           </div>
         </Section>
 
-        <Section n="2.1" title="รายการ Order คงค้างเดือนก่อนหน้า">
+        <Section n="2.1" title="รายการ Order คงค้างเดือนก่อนหน้า" summary={brief(carried)}>
           <OrderTable rows={carried} />
         </Section>
-        <Section n="2.2" title={`รายงาน Order ประจำเดือน ${fmtMonth(month)}`}>
+        <Section n="2.2" title={`รายงาน Order ประจำเดือน ${fmtMonth(month)}`} summary={brief(monthOrders)}>
           <OrderTable rows={monthOrders} />
         </Section>
 
-        <Section n="3.1" title="รายงานใบเสนอราคา & งานใกล้ปิด Order">
+        <Section n="3.1" title="รายงานใบเสนอราคา & งานใกล้ปิด Order" summary={brief(quotes, "ใบ")}>
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[820px] border-collapse">
               <thead>
@@ -196,7 +188,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
           </div>
         </Section>
 
-        <Section n="4" title="รายงานความก้าวหน้ารายโครงการที่อยู่ระหว่างดำเนินการ (Ongoing Progress Tracker)">
+        <Section n="4" title="รายงานความก้าวหน้ารายโครงการที่อยู่ระหว่างดำเนินการ (Ongoing Progress Tracker)" summary={brief(progress)}>
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[720px] border-collapse">
               <thead>
@@ -231,7 +223,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
           </div>
         </Section>
 
-        <Section n="5" title="สรุปปัญหา อุปสรรคสำคัญ และแนวทางแก้ไขปัญหา (Key Issues & Approved Solutions)">
+        <Section n="5" title="สรุปปัญหา อุปสรรคสำคัญ และแนวทางแก้ไขปัญหา (Key Issues & Approved Solutions)" summary={`${issues.length} เรื่องที่ยังไม่ปิด`}>
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[820px] border-collapse">
               <thead>

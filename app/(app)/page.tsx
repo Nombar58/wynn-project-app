@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowRight, Banknote, BriefcaseBusiness, Building2, File
 import { MonthChart, Sparkline } from "@/components/charts/charts";
 import { TopProducts } from "@/components/dashboard/top-products";
 import { SegmentMeter } from "@/components/shell/segment-meter";
-import { Dot, EmptyState, KpiCard, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
+import { Dot, EmptyState, KpiCard, KpiGrid, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
 import { ViewAsSelect } from "@/components/shell/view-as-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatPct, formatThb } from "@/lib/domain/money";
@@ -32,7 +32,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     <>
       <PageHeader title={heading} description={desc} actions={mgmt && <ViewAsSelect engineers={engineers} value={subject} />} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard
           title="ยอดขายปีนี้"
           subtitle={k.target ? `เป้าหมาย ${formatThb(k.target, { compact: true })}` : `${k.jobsCount} PO ปีนี้ (ก่อน VAT)`}
@@ -104,7 +104,40 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
           badge={k.cashOverdue > 0 ? <StatusPill tone="bad">ค้างรับ {formatThb(k.cashOverdue, { compact: true })}</StatusPill> : undefined}
           footer={<Link href={`/cashflow${asQuery}`} className="hover:text-foreground hover:underline">ดู Cash Flow →</Link>}
         />
-      </div>
+      </KpiGrid>
+
+      <Panel
+        title="ต้องติดตาม"
+        description="งานล่าช้า และงานที่ครบกำหนดใน 14 วัน"
+        icon={AlertTriangle}
+        className="mt-4"
+        actions={<Link href={`/timeline${asQuery}`} className="text-xs whitespace-nowrap text-muted-foreground hover:text-foreground">Timeline →</Link>}
+      >
+        {d.dueSoon.length === 0 ? (
+          <EmptyState title="ไม่มีงานที่ใกล้ถึงกำหนด" hint="งานที่มีวันกำหนดส่งภายใน 14 วันจะแสดงที่นี่" />
+        ) : (
+          <ul className="grid gap-x-8 divide-y lg:grid-cols-2 lg:divide-y-0">
+            {d.dueSoon.map((j) => (
+              <li key={j.id}>
+                <Link href={`/jobs/${j.id}`} className="flex items-center gap-3 py-2.5 hover:bg-accent/40">
+                  <Dot className={j.late ? "bg-danger" : "bg-warning"} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">{j.title}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {j.company} · {j.customer} {j.owner && `· ${j.owner}`}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className={j.late ? "text-xs font-medium text-danger" : "text-xs"}>{fmtDate(j.dueDate)}</div>
+                    <div className="text-xs text-muted-foreground tabular-nums">{formatThb(j.value, { compact: true })}</div>
+                  </div>
+                  <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-5">
         <Panel title="ยอดขายรายเดือน" description={k.target ? "เทียบเป้ารายเดือน (เป้าทั้งปี ÷ 12)" : "ตามวันที่รับ PO"} icon={TrendingUp} className="xl:col-span-3">
@@ -176,10 +209,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
         )}
       </Panel>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-5">
+      <div className="mt-4">
         {overview ? (
-          <Panel title="ผลงาน Sale Engineer" description="คลิกเพื่อดูแดชบอร์ดของแต่ละคน" icon={Users} className="xl:col-span-3">
-            <div className="-mx-5 overflow-x-auto">
+          <Panel title="ผลงาน Sale Engineer" description="คลิกเพื่อดูแดชบอร์ดของแต่ละคน" icon={Users}>
+            <ul className="divide-y lg:hidden">
+              {d.byEngineer.map((e) => (
+                <li key={e.id}>
+                  <Link href={`/?as=${e.id}`} className="flex items-center gap-3 py-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold text-primary">{e.initials}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{e.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        งานเปิด {e.openJobs} {e.overdue > 0 && <span className="font-medium text-danger">· ล่าช้า {e.overdue}</span>} · Pipeline {formatThb(e.pipeline, { compact: true })}
+                      </span>
+                    </span>
+                    <span className="text-sm font-semibold tabular-nums">{formatThb(e.sales, { compact: true })}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="-mx-5 hidden overflow-x-auto lg:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -210,47 +259,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
             </div>
           </Panel>
         ) : (
-          <Panel title="ใบเสนอราคาที่ติดตาม" description="เรียงตามมูลค่า" icon={Target} className="xl:col-span-3" actions={<Link href={`/quotations${asQuery}`} className="text-xs text-muted-foreground hover:text-foreground">ทั้งหมด →</Link>}>
+          <Panel title="ใบเสนอราคาที่ติดตาม" description="เรียงตามมูลค่า" icon={Target} actions={<Link href={`/quotations${asQuery}`} className="text-xs whitespace-nowrap text-muted-foreground hover:text-foreground">ทั้งหมด →</Link>}>
             <QuoteList quotes={d.topQuotes} />
           </Panel>
         )}
 
-        <Panel
-          title="ต้องติดตาม"
-          description="งานล่าช้า และงานที่ครบกำหนดใน 14 วัน"
-          icon={AlertTriangle}
-          className="xl:col-span-2"
-          actions={<Link href={`/timeline${asQuery}`} className="text-xs text-muted-foreground hover:text-foreground">Timeline →</Link>}
-        >
-          {d.dueSoon.length === 0 ? (
-            <EmptyState title="ไม่มีงานที่ใกล้ถึงกำหนด" hint="งานที่มีวันกำหนดส่งภายใน 14 วันจะแสดงที่นี่" />
-          ) : (
-            <ul className="divide-y">
-              {d.dueSoon.map((j) => (
-                <li key={j.id}>
-                  <Link href={`/jobs/${j.id}`} className="flex items-center gap-3 py-2.5 hover:bg-accent/40">
-                    <Dot className={j.late ? "bg-danger" : "bg-warning"} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{j.title}</div>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {j.company} · {j.customer} {j.owner && `· ${j.owner}`}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className={j.late ? "text-xs font-medium text-danger" : "text-xs"}>{fmtDate(j.dueDate)}</div>
-                      <div className="text-xs text-muted-foreground tabular-nums">{formatThb(j.value, { compact: true })}</div>
-                    </div>
-                    <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
       </div>
 
       {overview && (
-        <Panel title="ใบเสนอราคามูลค่าสูง" description="ใบเสนอราคาที่กำลังติดตาม" icon={Target} className="mt-4" actions={<Link href="/quotations" className="text-xs text-muted-foreground hover:text-foreground">ทั้งหมด →</Link>}>
+        <Panel title="ใบเสนอราคามูลค่าสูง" description="ใบเสนอราคาที่กำลังติดตาม" icon={Target} className="mt-4" actions={<Link href="/quotations" className="text-xs whitespace-nowrap text-muted-foreground hover:text-foreground">ทั้งหมด →</Link>}>
           <QuoteList quotes={d.topQuotes} />
         </Panel>
       )}
@@ -261,7 +278,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 function QuoteList({ quotes }: { quotes: { id: string; title: string; customer: string; owner: string | null; value: number; probability: number; expectedClose: Date | null }[] }) {
   if (!quotes.length) return <EmptyState title="ยังไม่มีใบเสนอราคาที่ติดตาม" />;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-3 max-sm:[&>li:nth-child(n+4)]:hidden sm:grid-cols-2 lg:grid-cols-3">
       {quotes.map((q) => (
         <li key={q.id} className="rounded-xl border p-3">
           <div className="flex items-start justify-between gap-2">

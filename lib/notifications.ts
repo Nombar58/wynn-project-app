@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { cashInstallments } from "@/lib/queries/installments";
 import { num } from "@/lib/domain/money";
-import { evaluateRules } from "@/lib/domain/notify-rules";
+import { evaluateRules, type Draft } from "@/lib/domain/notify-rules";
 
 const THROTTLE_MS = 60 * 60 * 1000;
 const KEY = "notifications:lastRun";
@@ -73,16 +73,34 @@ export async function generateNotifications(today = startOfTodayUtc()): Promise<
       link: d.link,
     }));
   });
+  await refreshWording(drafts);
   if (!rows.length) return 0;
   const res = await prisma.notification.createMany({ data: rows, skipDuplicates: true });
   return res.count;
 }
 
-/** Runs the generator at most once an hour; called from the app layout. */
+/** Rows are created once per due date, so "ล่าช้า 3 วัน" would stay at 3: rewrite the ones whose text has moved on. */
+async function refreshWording(drafts: Draft[]) {
+  const key = (n: { type: string; entityId: string; dayKey: string }) => `${n.type}|${n.entityId}|${n.dayKey}`;
+  const want = new Map(drafts.map((d) => [key(d), { title: d.title, message: d.message.slice(0, 1000), link: d.link }]));
+  const stored = await prisma.notification.findMany({
+    where: { entityId: { in: [...new Set(drafts.map((d) => d.entityId))] } },
+    select: { id: true, type: true, entityId: true, dayKey: true, title: true, message: true, link: true },
+  });
+  const stale = new Map<string, string[]>();
+  for (const n of stored) {
+    const w = want.get(key(n));
+    if (w && (w.title !== n.title || w.message !== n.message || w.link !== n.link)) stale.set(key(n), [...(stale.get(key(n)) ?? []), n.id]);
+  }
+  await prisma.$transaction([...stale].map(([k, ids]) => prisma.notification.updateMany({ where: { id: { in: ids } }, data: want.get(k)! })));
+}
+
+/** Runs the generator at most once an hour, and again as soon as the day changes in Thailand; called from the app layout. */
 export async function maybeGenerateNotifications(): Promise<void> {
   const now = Date.now();
   const last = await prisma.appState.findUnique({ where: { key: KEY } });
-  if (last && now - Number(last.value) < THROTTLE_MS) return;
+  const midnight = startOfTodayUtc().getTime() - 7 * 3600_000;
+  if (last && now - Number(last.value) < THROTTLE_MS && Number(last.value) >= midnight) return;
   await prisma.appState.upsert({ where: { key: KEY }, create: { key: KEY, value: String(now) }, update: { value: String(now) } });
   try {
     await generateNotifications();

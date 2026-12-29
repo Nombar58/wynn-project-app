@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import type { Prisma, QuoteStatus } from "@prisma/client";
 import { FileText, Users } from "lucide-react";
+import { LateQuotes } from "@/components/quotations/late-quotes";
 import { QuoteDialog, QuoteRowActions } from "@/components/quotations/quote-editor";
 import { FilterBar } from "@/components/shell/filter-bar";
-import { EmptyState, KpiCard, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
+import { CardList, DataTable, ListCard } from "@/components/shell/list";
+import { EmptyState, KpiCard, KpiGrid, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
 import { ViewAsSelect } from "@/components/shell/view-as-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { prisma } from "@/lib/db";
@@ -34,7 +36,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: S
       orderBy: [{ status: "asc" }, { expectedClose: { sort: "asc", nulls: "last" } }],
     }),
     jobFormOptions(),
-    prisma.quotation.findMany({ where: { ...ownerWhere(subject), status: "OPEN" }, include: { company: true, owner: true } }),
+    prisma.quotation.findMany({ where: { ...ownerWhere(subject), status: "OPEN" }, include: { company: true, owner: true, customer: { select: { name: true } } }, orderBy: { expectedClose: "asc" } }),
   ]);
 
   const total = allOpen.reduce((a, x) => a + num(x.value), 0);
@@ -48,6 +50,30 @@ export default async function QuotationsPage({ searchParams }: { searchParams: S
   const cell = (o: string, c: string) => allOpen.filter((x) => (x.owner?.initials ?? "—") === o && x.company.code === c);
 
   const qopts = { ...opts, canAssign: mgmt };
+  const rows = quotes.map((x) => ({
+    ...x,
+    late: x.status === "OPEN" && !!x.expectedClose && x.expectedClose < today,
+    values: {
+      id: x.id,
+      companyId: x.companyId,
+      customerName: x.customer.name,
+      ownerId: x.ownerId ?? "none",
+      quoteNumber: x.quoteNumber,
+      title: x.title,
+      value: String(x.value),
+      quoteDate: toInputDate(x.quoteDate),
+      expectedClose: toInputDate(x.expectedClose),
+      probability: String(x.probability),
+      note: x.note,
+    },
+  }));
+  const opened = rows.find((x) => x.id === openId);
+  const chance = (x: (typeof rows)[number]) => (
+    <div className="flex min-w-28 items-center gap-2">
+      <ProgressBar value={x.probability} tone={x.probability >= 70 ? "good" : x.probability >= 40 ? "warn" : "neutral"} />
+      <span className="w-9 text-right text-xs tabular-nums">{x.probability}%</span>
+    </div>
+  );
 
   return (
     <>
@@ -61,12 +87,18 @@ export default async function QuotationsPage({ searchParams }: { searchParams: S
           </>
         }
       />
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {overdue.length > 0 && (
+        <LateQuotes
+          quotes={overdue.map((x) => ({ id: x.id, title: x.title, customer: x.customer.name, owner: x.owner?.initials ?? null, value: num(x.value), close: toInputDate(x.expectedClose), closeLabel: fmtDate(x.expectedClose) }))}
+        />
+      )}
+      {opened && <QuoteDialog key={opened.id} values={opened.values} opts={qopts} trigger={null} defaultOpen />}
+      <KpiGrid className="mb-4">
         <KpiCard title="กำลังติดตาม" icon={FileText} value={allOpen.length} suffix="ใบ" footer={<span>มูลค่ารวม {formatThb(total, { compact: true })}</span>} />
         <KpiCard title="Pipeline ถ่วงน้ำหนัก" value={formatThb(weighted, { compact: true })} footer={<span>มูลค่า × % โอกาส</span>} />
         <KpiCard title="โอกาสสูง (≥70%)" value={hot.length} suffix="ใบ" footer={<span>{formatThb(hot.reduce((a, x) => a + num(x.value), 0), { compact: true })}</span>} />
         <KpiCard title="เลยวันคาดปิด" value={overdue.length} suffix="ใบ" badge={overdue.length ? <StatusPill tone="warn">ต้องอัปเดต</StatusPill> : undefined} />
-      </div>
+      </KpiGrid>
 
       <FilterBar
         searchPlaceholder="ค้นหาเลขที่, ลูกค้า, ชื่องาน…"
@@ -79,75 +111,84 @@ export default async function QuotationsPage({ searchParams }: { searchParams: S
       {quotes.length === 0 ? (
         <EmptyState title="ไม่พบใบเสนอราคา" />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-4">รายการ</TableHead>
-                <TableHead>ลูกค้า</TableHead>
-                <TableHead className="text-right">มูลค่า</TableHead>
-                <TableHead className="w-36">% โอกาส</TableHead>
-                <TableHead>คาดว่าจะปิด</TableHead>
-                <TableHead>สถานะการติดตาม</TableHead>
-                <TableHead>ผู้รับผิดชอบ</TableHead>
-                <TableHead className="pr-4" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {quotes.map((x) => {
-                const late = x.status === "OPEN" && x.expectedClose && x.expectedClose < today;
-                return (
-                  <TableRow key={x.id} className={x.id === openId ? "bg-accent/60" : undefined}>
-                    <TableCell className="max-w-[260px] pl-4">
-                      <div className="truncate font-medium">{x.title}</div>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {x.company.code} · {x.quoteNumber || "ไม่มีเลขที่"}
-                      </div>
-                    </TableCell>
-                    <TableCell className="max-w-[160px] truncate">{x.customer.name}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatThb(num(x.value))}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <ProgressBar value={x.probability} tone={x.probability >= 70 ? "good" : x.probability >= 40 ? "warn" : "neutral"} />
-                        <span className="w-9 text-right text-xs tabular-nums">{x.probability}%</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className={late ? "font-medium text-warning" : ""}>{fmtDate(x.expectedClose)}</TableCell>
-                    <TableCell className="max-w-[280px]">
-                      <div className="flex flex-col gap-1">
-                        <StatusPill tone={QUOTE_STATUS[x.status].tone} className="w-fit">
-                          {QUOTE_STATUS[x.status].label}
-                        </StatusPill>
-                        <span className="line-clamp-2 text-xs text-muted-foreground">{x.note}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{x.owner?.initials ?? <span className="text-warning">ยังไม่ระบุ</span>}</TableCell>
-                    <TableCell className="pr-4">
-                      <QuoteRowActions
-                        autoOpen={x.id === openId}
-                        status={x.status}
-                        opts={qopts}
-                        values={{
-                          id: x.id,
-                          companyId: x.companyId,
-                          customerName: x.customer.name,
-                          ownerId: x.ownerId ?? "none",
-                          quoteNumber: x.quoteNumber,
-                          title: x.title,
-                          value: String(x.value),
-                          quoteDate: toInputDate(x.quoteDate),
-                          expectedClose: toInputDate(x.expectedClose),
-                          probability: String(x.probability),
-                          note: x.note,
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <>
+          <CardList>
+            {rows.map((x) => (
+              <ListCard
+                key={x.id}
+                title={x.title}
+                sub={x.customer.name}
+                className={x.id === openId ? "border-primary" : undefined}
+                pills={
+                  <>
+                    <StatusPill tone={QUOTE_STATUS[x.status].tone}>{QUOTE_STATUS[x.status].label}</StatusPill>
+                    {x.late && <StatusPill tone="warn">เลยวันคาดปิด</StatusPill>}
+                    <span className="text-xs text-muted-foreground">{x.company.code} · {x.quoteNumber || "ไม่มีเลขที่"}</span>
+                  </>
+                }
+                value={formatThb(num(x.value))}
+                meta={
+                  <>
+                    <span className={x.late ? "font-medium text-warning" : ""}>คาดปิด {fmtDate(x.expectedClose)}</span>
+                    <span>{x.owner?.initials ?? <span className="text-warning">ยังไม่ระบุ</span>}</span>
+                  </>
+                }
+                actions={<QuoteRowActions status={x.status} opts={qopts} values={x.values} />}
+              >
+                {chance(x)}
+                {x.note && <p className="line-clamp-2 text-xs text-muted-foreground">{x.note}</p>}
+              </ListCard>
+            ))}
+          </CardList>
+          <DataTable>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="pl-4">รายการ</TableHead>
+                  <TableHead>ลูกค้า</TableHead>
+                  <TableHead className="text-right">มูลค่า</TableHead>
+                  <TableHead className="w-36">% โอกาส</TableHead>
+                  <TableHead>คาดว่าจะปิด</TableHead>
+                  <TableHead>สถานะการติดตาม</TableHead>
+                  <TableHead>ผู้รับผิดชอบ</TableHead>
+                  <TableHead className="pr-4" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((x) => {
+                  return (
+                    <TableRow key={x.id} className={x.id === openId ? "bg-accent/60" : undefined}>
+                      <TableCell className="max-w-[260px] pl-4 xl:w-full xl:max-w-0">
+                        <div className="truncate font-medium">{x.title}</div>
+                        <div className="truncate text-xs text-muted-foreground">
+                          {x.company.code} · {x.quoteNumber || "ไม่มีเลขที่"}
+                        </div>
+                      </TableCell>
+                      <TableCell className="max-w-[160px] truncate">{x.customer.name}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatThb(num(x.value))}</TableCell>
+                      <TableCell>
+                        {chance(x)}
+                      </TableCell>
+                      <TableCell className={x.late ? "font-medium text-warning" : ""}>{fmtDate(x.expectedClose)}</TableCell>
+                      <TableCell className="max-w-[280px] whitespace-normal xl:min-w-[180px]">
+                        <div className="flex flex-col gap-1">
+                          <StatusPill tone={QUOTE_STATUS[x.status].tone} className="w-fit">
+                            {QUOTE_STATUS[x.status].label}
+                          </StatusPill>
+                          <span className="line-clamp-2 text-xs text-muted-foreground">{x.note}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{x.owner?.initials ?? <span className="text-warning">ยังไม่ระบุ</span>}</TableCell>
+                      <TableCell className="pr-4">
+                        <QuoteRowActions status={x.status} opts={qopts} values={x.values} />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </DataTable>
+        </>
       )}
 
       {owners.length > 0 && (

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { deleteProductGroupAction, saveProductGroupAction } from "@/app/(app)/settings/actions";
-import { ConfirmDelete } from "@/components/jobs/job-editors";
+import { ConfirmDelete } from "@/components/shell/confirm-dialog";
 import { Field } from "@/components/shell/form-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";

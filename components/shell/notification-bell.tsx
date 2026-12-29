@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useTransition } from "react";
 import { Bell, CheckCheck } from "lucide-react";
-import { markAllRead, markRead } from "@/app/(app)/shell-actions";
+import { markAllRead } from "@/app/(app)/shell-actions";
+import { NotificationLink } from "@/components/shell/notification-link";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { NOTIFICATION_TONE } from "@/lib/domain/notify-labels";
+import { NOTIFICATION_TONE, ceDates } from "@/lib/domain/notify-labels";
 
 export type BellItem = { id: string; type: string; title: string; message: string; link: string; read: boolean; createdAt: string };
 
@@ -25,7 +26,7 @@ export function NotificationBell({ unread, items }: { unread: number; items: Bel
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[22rem] p-0">
+      <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] p-0">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <div className="text-sm font-semibold">การแจ้งเตือน</div>
           <Button
@@ -42,17 +43,18 @@ export function NotificationBell({ unread, items }: { unread: number; items: Bel
           {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted-foreground">ไม่มีการแจ้งเตือน</li>}
           {items.map((n) => (
             <li key={n.id} className="border-b last:border-0">
-              <Link
+              <NotificationLink
+                id={n.id}
+                read={n.read}
                 href={n.link || "/notifications"}
-                onClick={() => !n.read && void markRead(n.id)}
                 className={cn("flex gap-3 px-4 py-3 hover:bg-accent", !n.read && "bg-primary/5")}
               >
                 <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", NOTIFICATION_TONE[n.type] ?? "bg-muted-foreground")} aria-hidden />
                 <span className="min-w-0">
                   <span className={cn("block text-sm", !n.read && "font-medium")}>{n.title}</span>
-                  <span className="line-clamp-2 block text-xs text-muted-foreground">{n.message}</span>
+                  <span className="line-clamp-2 block text-xs text-muted-foreground">{ceDates(n.message)}</span>
                 </span>
-              </Link>
+              </NotificationLink>
             </li>
           ))}
         </ul>

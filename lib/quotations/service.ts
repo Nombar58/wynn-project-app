@@ -37,6 +37,13 @@ export async function saveQuote(viewer: Viewer, input: QuoteInput, id?: string) 
   return prisma.quotation.create({ data });
 }
 
+export async function setExpectedClose(viewer: Viewer, id: string, date: string) {
+  await loadOwned(viewer, id);
+  const expectedClose = optDate.parse(date);
+  if (!expectedClose) throw new z.ZodError([{ code: "custom", path: ["expectedClose"], message: "เลือกวันที่", input: date }]);
+  await prisma.quotation.update({ where: { id }, data: { expectedClose } });
+}
+
 export async function deleteQuote(viewer: Viewer, id: string) {
   await loadOwned(viewer, id);
   await prisma.quotation.delete({ where: { id } });

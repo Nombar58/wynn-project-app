@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, BriefcaseBusiness, CalendarClock, FileText, Mail, MapPin, Percent, Phone, TrendingUp, UserRound } from "lucide-react";
 import { MonthChart } from "@/components/charts/charts";
 import { CustomerDialog, DeleteCustomerButton } from "@/components/customers/customer-editor";
-import { EmptyState, KpiCard, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
+import { CardList, ListCard } from "@/components/shell/list";
+import { EmptyState, KpiCard, KpiGrid, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { canSeeCustomer } from "@/lib/customers/service";
 import { prisma } from "@/lib/db";
@@ -110,7 +111,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard title="ยอดรวมทั้งหมด" subtitle={`${stat?.jobs ?? 0} งาน (ก่อน VAT)`} icon={BriefcaseBusiness} value={formatThb(stat?.total ?? 0, { compact: true })} />
         <KpiCard
           title={`ยอดปี ${year}`}
@@ -141,7 +142,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           value={stat?.marginPct == null ? "—" : formatPct(stat.marginPct)}
           footer={openQuotes.length > 0 && <span>ใบเสนอราคาเปิด {openQuotes.length} ใบ · {formatThb(openQuotes.reduce((a, q) => a + num(q.value), 0), { compact: true })}</span>}
         />
-      </div>
+      </KpiGrid>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-5">
         <Panel title="ยอดสั่งซื้อ 12 เดือนล่าสุด" description="แยกตามบริษัทในกลุ่ม" icon={TrendingUp} className="xl:col-span-3">
@@ -208,44 +209,72 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         }
       >
         {jobs.length ? (
-          <div className="-mx-5 -mb-5 overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-5">งาน</TableHead>
-                  <TableHead>วันที่ PO</TableHead>
-                  <TableHead className="text-right">มูลค่า</TableHead>
-                  <TableHead>กำหนดส่ง</TableHead>
-                  <TableHead>สถานะ</TableHead>
-                  <TableHead className="pr-5">ผู้รับผิดชอบ</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {jobs.slice(0, 15).map((j) => {
-                  const late = overdue.includes(j);
-                  return (
-                    <TableRow key={j.id}>
-                      <TableCell className="max-w-[320px] pl-5">
-                        <Link href={`/jobs/${j.id}`} className="block truncate font-medium hover:underline">
-                          {j.title}
-                        </Link>
-                        <div className="text-xs text-muted-foreground">
-                          {j.company.code} · {j.poNumber || "ไม่มีเลข PO"}
-                        </div>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">{fmtDate(j.poDate)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatThb(num(j.value))}</TableCell>
-                      <TableCell className={late ? "font-medium whitespace-nowrap text-danger" : "whitespace-nowrap"}>{fmtDate(j.dueDate)}</TableCell>
-                      <TableCell>
+          <>
+            <CardList>
+              {jobs.slice(0, 15).map((j) => {
+                const late = overdue.includes(j);
+                return (
+                  <ListCard
+                    key={j.id}
+                    title={j.title}
+                    href={`/jobs/${j.id}`}
+                    pills={
+                      <>
                         <StatusPill tone={late ? "bad" : JOB_STATUS[j.status].tone}>{late ? "ล่าช้า" : JOB_STATUS[j.status].label}</StatusPill>
-                      </TableCell>
-                      <TableCell className="pr-5">{j.owner?.initials ?? <span className="text-warning">ยังไม่ระบุ</span>}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                        <span className="text-xs text-muted-foreground">{j.company.code} · {j.poNumber || "ไม่มีเลข PO"}</span>
+                      </>
+                    }
+                    value={formatThb(num(j.value))}
+                    meta={
+                      <>
+                        <span>PO {fmtDate(j.poDate)}</span>
+                        <span className={late ? "font-medium text-danger" : ""}>กำหนดส่ง {fmtDate(j.dueDate)}</span>
+                        <span>{j.owner?.initials ?? <span className="text-warning">ยังไม่ระบุผู้รับผิดชอบ</span>}</span>
+                      </>
+                    }
+                  />
+                );
+              })}
+            </CardList>
+            <div className="-mx-5 -mb-5 hidden overflow-x-auto lg:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="pl-5">งาน</TableHead>
+                    <TableHead>วันที่ PO</TableHead>
+                    <TableHead className="text-right">มูลค่า</TableHead>
+                    <TableHead>กำหนดส่ง</TableHead>
+                    <TableHead>สถานะ</TableHead>
+                    <TableHead className="pr-5">ผู้รับผิดชอบ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {jobs.slice(0, 15).map((j) => {
+                    const late = overdue.includes(j);
+                    return (
+                      <TableRow key={j.id}>
+                        <TableCell className="max-w-[320px] pl-5">
+                          <Link href={`/jobs/${j.id}`} className="block truncate font-medium hover:underline">
+                            {j.title}
+                          </Link>
+                          <div className="text-xs text-muted-foreground">
+                            {j.company.code} · {j.poNumber || "ไม่มีเลข PO"}
+                          </div>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">{fmtDate(j.poDate)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{formatThb(num(j.value))}</TableCell>
+                        <TableCell className={late ? "font-medium whitespace-nowrap text-danger" : "whitespace-nowrap"}>{fmtDate(j.dueDate)}</TableCell>
+                        <TableCell>
+                          <StatusPill tone={late ? "bad" : JOB_STATUS[j.status].tone}>{late ? "ล่าช้า" : JOB_STATUS[j.status].label}</StatusPill>
+                        </TableCell>
+                        <TableCell className="pr-5">{j.owner?.initials ?? <span className="text-warning">ยังไม่ระบุ</span>}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         ) : (
           <EmptyState title="ยังไม่มีงาน" />
         )}

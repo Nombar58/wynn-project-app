@@ -9,7 +9,6 @@ import {
   settlement,
   summarizeByType,
   summarizeProducts,
-  weightedPipeline,
 } from "@/lib/domain/metrics";
 
 describe("money", () => {
@@ -47,13 +46,6 @@ describe("achievement", () => {
 });
 
 describe("pipeline & cash", () => {
-  it("weights only OPEN quotes by close month", () => {
-    const m = weightedPipeline([
-      { value: 5_400_000, probability: 40, expectedClose: new Date("2026-12-31"), status: "OPEN" },
-      { value: 1, probability: 100, expectedClose: new Date("2026-12-01"), status: "WON" },
-    ]);
-    expect(m.get("2026-12")).toBe(2_160_000);
-  });
   it("buckets expected vs received", () => {
     const r = cashflowByMonth([
       { amount: 100, dueDate: new Date("2026-12-10"), paidDate: null },

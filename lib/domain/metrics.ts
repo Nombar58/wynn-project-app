@@ -77,18 +77,6 @@ export function monthKey(d: Date): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-export function weightedPipeline(
-  quotes: { value: number; probability: number; expectedClose: Date | null; status: string }[],
-): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const q of quotes) {
-    if (q.status !== "OPEN" || !q.expectedClose) continue;
-    const k = monthKey(q.expectedClose);
-    out.set(k, (out.get(k) ?? 0) + (q.value * q.probability) / 100);
-  }
-  return out;
-}
-
 export function cashflowByMonth(
   inst: { amount: number; dueDate: Date | null; paidDate: Date | null }[],
 ): { month: string; expected: number; received: number }[] {
@@ -112,4 +100,17 @@ export function settlement(status: string, gross: number, installments: { amount
   if (status === "CANCELLED") return { received, outstanding: 0 };
   if (status === "PAID") return installments.length ? { received, outstanding: sum(false) } : { received: gross, outstanding: 0 };
   return { received, outstanding: Math.max(0, gross - received) };
+}
+
+/** Open quotes per forecast month. One past its expected close counts in the current month until its date is updated. */
+export function pipelineByMonth<T extends { value: number; probability: number; expectedClose: Date | null; status: string }>(quotes: T[], today: Date): Map<string, (T & { weighted: number; late: boolean })[]> {
+  const out = new Map<string, (T & { weighted: number; late: boolean })[]>();
+  for (const q of quotes) {
+    if (q.status !== "OPEN" || !q.expectedClose) continue;
+    const late = q.expectedClose < today;
+    const k = monthKey(late ? today : q.expectedClose);
+    out.set(k, [...(out.get(k) ?? []), { ...q, late, weighted: (q.value * q.probability) / 100 }]);
+  }
+  for (const list of out.values()) list.sort((a, b) => b.weighted - a.weighted);
+  return out;
 }

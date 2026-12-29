@@ -5,6 +5,7 @@ import { FilterBar } from "@/components/shell/filter-bar";
 import { EmptyState, PageHeader, StatusPill } from "@/components/shell/ui";
 import { ViewAsSelect } from "@/components/shell/view-as-select";
 import { prisma } from "@/lib/db";
+import { ChevronDown } from "lucide-react";
 import { fmtDate, toInputDate } from "@/lib/format";
 import { startOfTodayUtc } from "@/lib/notifications";
 import { issueWhere } from "@/lib/scope-core";
@@ -55,20 +56,20 @@ export default async function IssuesPage({ searchParams }: { searchParams: Searc
       {issues.length === 0 ? (
         <EmptyState title="ไม่มีรายการ" />
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
           {issues.map((i) => {
             const late = !i.resolved && i.dueDate && i.dueDate < today;
+            const days = i.dueDate ? Math.round((today.getTime() - i.dueDate.getTime()) / 86_400_000) : 0;
             const editable = mgmt || i.ownerId === subject;
             return (
-              <li key={i.id} className={`rounded-2xl border bg-card p-4 ${i.resolved ? "opacity-70" : ""}`}>
+              <li key={i.id} className={`min-w-0 rounded-2xl border bg-card p-4 ${i.resolved ? "opacity-70" : ""}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="mb-1 flex flex-wrap items-center gap-1.5">
                       <StatusPill tone="neutral">{i.company?.name ?? "ALL"}</StatusPill>
                       {i.customer && <span className="text-xs text-muted-foreground">{i.customer.name}</span>}
-                      {i.resolved ? <StatusPill tone="good">เสร็จแล้ว</StatusPill> : late ? <StatusPill tone="bad">เลยกำหนด</StatusPill> : null}
+                      {i.resolved ? <StatusPill tone="good">เสร็จแล้ว</StatusPill> : late ? <StatusPill tone="bad">เลยกำหนด {days} วัน</StatusPill> : null}
                     </div>
-                    <h3 className="text-sm font-semibold">{i.topic}</h3>
                   </div>
                   {editable && (
                     <IssueRowActions
@@ -88,27 +89,38 @@ export default async function IssuesPage({ searchParams }: { searchParams: Searc
                     />
                   )}
                 </div>
-                <dl className="mt-3 grid gap-2 text-sm">
-                  {i.problem && (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">ปัญหา</dt>
-                      <dd>{i.problem}</dd>
-                    </div>
-                  )}
-                  {i.solution && (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">แนวทางแก้ไข</dt>
-                      <dd>{i.solution}</dd>
-                    </div>
-                  )}
-                  {i.statusText && (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">สถานะ</dt>
-                      <dd className="whitespace-pre-wrap">{i.statusText}</dd>
-                    </div>
-                  )}
-                </dl>
-                <div className="mt-3 flex gap-4 border-t pt-2 text-xs text-muted-foreground">
+                <h3 className="mt-1 text-sm font-semibold break-words">{i.topic}</h3>
+                {(i.problem || i.solution || i.statusText) && (
+                  <details className="group mt-1">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8 [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0 flex-1 truncate group-open:invisible">{i.statusText || i.solution || i.problem}</span>
+                      <span className="shrink-0 text-xs text-primary group-open:hidden">อ่านต่อ</span>
+                      <span className="hidden shrink-0 text-xs text-primary group-open:inline">ย่อ</span>
+                      <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <dl className="grid gap-2 text-sm">
+                      {i.problem && (
+                        <div>
+                          <dt className="text-xs text-muted-foreground">ปัญหา</dt>
+                          <dd>{i.problem}</dd>
+                        </div>
+                      )}
+                      {i.solution && (
+                        <div>
+                          <dt className="text-xs text-muted-foreground">แนวทางแก้ไข</dt>
+                          <dd>{i.solution}</dd>
+                        </div>
+                      )}
+                      {i.statusText && (
+                        <div>
+                          <dt className="text-xs text-muted-foreground">สถานะ</dt>
+                          <dd className="whitespace-pre-wrap">{i.statusText}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </details>
+                )}
+                <div className="mt-2 flex gap-4 border-t pt-2 text-xs text-muted-foreground">
                   <span>ผู้รับผิดชอบ: {i.owner?.initials ?? "—"}</span>
                   <span className={late ? "font-medium text-danger" : ""}>กำหนดเสร็จ: {fmtDate(i.dueDate)}</span>
                 </div>

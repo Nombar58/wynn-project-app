@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Loader2, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { deleteQuoteAction, saveQuoteAction, setQuoteStatusAction } from "@/app/(app)/quotations/actions";
-import { ConfirmDelete } from "@/components/jobs/job-editors";
+import { ConfirmDelete } from "@/components/shell/confirm-dialog";
 import { Field, NativeSelect } from "@/components/shell/form-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -112,24 +112,27 @@ function QuoteForm({ values, opts, close }: { values: QuoteValues; opts: Opts; c
   );
 }
 
+/** `trigger={null}`: no button, for a dialog that opens with the page. */
 export function QuoteDialog({ values, opts, trigger, defaultOpen = false }: { values?: QuoteValues; opts: Opts; trigger?: React.ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   const blank: QuoteValues = { companyId: "", customerName: "", ownerId: "none", quoteNumber: "", title: "", value: "", quoteDate: todayInput(), expectedClose: "", probability: "50", note: "" };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button className="h-9">
-            <Plus className="size-4" aria-hidden /> ใบเสนอราคาใหม่
-          </Button>
-        )}
-      </DialogTrigger>
+      {trigger !== null && (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button className="h-9">
+              <Plus className="size-4" aria-hidden /> ใบเสนอราคาใหม่
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-xl">{open && <QuoteForm values={values ?? blank} opts={opts} close={() => setOpen(false)} />}</DialogContent>
     </Dialog>
   );
 }
 
-export function QuoteRowActions({ values, opts, status, autoOpen = false }: { values: QuoteValues; opts: Opts; status: string; autoOpen?: boolean }) {
+export function QuoteRowActions({ values, opts, status }: { values: QuoteValues; opts: Opts; status: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const set = (s: "OPEN" | "WON" | "LOST") =>
@@ -146,7 +149,6 @@ export function QuoteRowActions({ values, opts, status, autoOpen = false }: { va
       <QuoteDialog
         values={values}
         opts={opts}
-        defaultOpen={autoOpen}
         trigger={
           <Button variant="ghost" size="icon" className="size-8" aria-label="แก้ไข">
             <Pencil className="size-4" aria-hidden />

@@ -14,6 +14,7 @@ import {
   saveInstallment,
   saveMilestone,
   updateJob,
+  updateProgress,
 } from "@/lib/jobs/service";
 import { AccessDenied } from "@/lib/scope-core";
 import { formToObject, zodErrors, type ActionState } from "@/lib/validation/common";
@@ -40,6 +41,16 @@ export async function saveJobAction(_: ActionState, form: FormData): Promise<Act
   }
   revalidatePath("/", "layout");
   redirect(`/jobs/${jobId}`);
+}
+
+export async function updateProgressAction(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await updateProgress(await getViewer(), String(form.get("id") ?? ""), formToObject(form) as never);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function deleteJobAction(id: string): Promise<ActionState> {

@@ -20,8 +20,9 @@ export function Field({ label, name, error, hint, className, children }: { label
 export function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
   return (
     <select
+      data-slot="native-select"
       className={cn(
-        "flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 [&>option]:bg-popover",
+        "flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 md:text-sm [&>option]:bg-popover",
         className,
       )}
       {...props}

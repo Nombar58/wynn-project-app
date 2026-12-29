@@ -21,7 +21,7 @@ export function TopProducts({ products, query }: { products: ProductSummary[]; q
             type="button"
             aria-pressed={by === v}
             onClick={() => setBy(v)}
-            className={cn("rounded-md px-3 py-1.5 text-xs", by === v ? "bg-accent font-medium" : "text-muted-foreground hover:text-foreground")}
+            className={cn("min-h-11 rounded-md px-3 text-xs sm:min-h-7", by === v ? "bg-accent font-medium" : "text-muted-foreground hover:text-foreground")}
           >
             {label}
           </button>

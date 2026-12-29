@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, Banknote, CalendarClock, Wallet } from "lucide-react";
 import { MonthChart } from "@/components/charts/charts";
-import { EmptyState, KpiCard, PageHeader, Panel, StatusPill } from "@/components/shell/ui";
+import { InstallmentDialog } from "@/components/jobs/job-editors";
+import { EmptyState, KpiCard, KpiGrid, PageHeader, Panel, StatusPill } from "@/components/shell/ui";
 import { ViewAsSelect } from "@/components/shell/view-as-select";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { prisma } from "@/lib/db";
 import { cashInstallments } from "@/lib/queries/installments";
@@ -50,15 +52,43 @@ export default async function CashflowPage({ searchParams }: { searchParams: Sea
     .filter((j) => j.gap > 1)
     .sort((a, b) => b.gap - a.gap);
 
+  const planRow = (j: (typeof unscheduled)[number]) => (
+    <li key={j.id} className="flex items-center justify-between gap-3 py-2">
+      <div className="min-w-0">
+        <Link href={`/jobs/${j.id}?tab=billing`} className="block truncate text-sm font-medium hover:underline">{j.title}</Link>
+        <div className="truncate text-xs text-muted-foreground">
+          {j.customer.name} · <span className="tabular-nums">{formatThb(j.gap)}</span>
+          {j.installments.length > 0 && " (ส่วนที่เหลือ)"}
+        </div>
+      </div>
+      <InstallmentDialog jobId={j.id} suggested={Math.round(j.gap * 100) / 100} trigger={<Button variant="outline" className="h-9 shrink-0" aria-label={`วางงวด ${j.title}`}>วางงวด</Button>} />
+    </li>
+  );
+
   return (
     <>
       <PageHeader title="Cash Flow" description="กระแสเงินสดรับจากงวดวางบิลของแต่ละงาน (รวม VAT)" actions={mgmt && <ViewAsSelect engineers={engineers} value={subject} />} />
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <KpiGrid className="mb-4">
         <KpiCard title="ค้างรับเลยกำหนด" icon={AlertTriangle} value={formatThb(sum(overdue), { compact: true })} badge={overdue.length ? <StatusPill tone="bad">{overdue.length} งวด</StatusPill> : <StatusPill tone="good">ไม่มี</StatusPill>} />
         <KpiCard title="เข้าใน 30 วัน" icon={CalendarClock} value={formatThb(within(30), { compact: true })} footer={<><span>60 วัน {formatThb(within(60), { compact: true })}</span><span>90 วัน {formatThb(within(90), { compact: true })}</span></>} />
         <KpiCard title="รับแล้วเดือนนี้" icon={Wallet} value={formatThb(sum(receivedThisMonth), { compact: true })} />
         <KpiCard title="ยังไม่ได้วางงวดเก็บเงิน" icon={Banknote} value={formatThb(unscheduled.reduce((a, j) => a + j.gap, 0), { compact: true })} footer={<span>{unscheduled.length} งานที่ยังเปิดอยู่</span>} />
-      </div>
+      </KpiGrid>
+
+      {unscheduled.length > 0 && (
+        <Panel title="งานที่ยังไม่ได้วางงวดเก็บเงิน" description={`${unscheduled.length} งาน · ยังไม่อยู่ในกราฟและแจ้งเตือนรับเงินจนกว่าจะวางงวด`} icon={Banknote} className="mb-4">
+          <ul className="divide-y">{unscheduled.slice(0, 5).map(planRow)}</ul>
+          {unscheduled.length > 5 && (
+            <details className="group border-t">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary">
+                <span className="group-open:hidden">ดูอีก {unscheduled.length - 5} งาน</span>
+                <span className="hidden group-open:inline">ย่อรายการ</span>
+              </summary>
+              <ul className="divide-y">{unscheduled.slice(5).map(planRow)}</ul>
+            </details>
+          )}
+        </Panel>
+      )}
 
       <Panel title="คาดว่าจะได้รับ vs รับจริง" description="ตามวันครบกำหนด / วันที่รับเงินจริง" icon={Banknote}>
         {monthly.length ? (
@@ -74,8 +104,7 @@ export default async function CashflowPage({ searchParams }: { searchParams: Sea
         )}
       </Panel>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Panel title="ค้างรับ & กำลังจะครบกำหนด" description="งวดที่ยังไม่ได้รับเงิน" icon={CalendarClock}>
+        <Panel title="ค้างรับ & กำลังจะครบกำหนด" description="งวดที่ยังไม่ได้รับเงิน" icon={CalendarClock} className="mt-4">
           {unpaid.length === 0 ? (
             <EmptyState title="ไม่มีงวดค้างรับ" />
           ) : (
@@ -93,7 +122,7 @@ export default async function CashflowPage({ searchParams }: { searchParams: Sea
                     const late = i.dueDate && i.dueDate < today;
                     return (
                       <TableRow key={i.id}>
-                        <TableCell className="max-w-[280px] pl-5">
+                        <TableCell className="w-full max-w-0 pl-5">
                           <Link href={`/jobs/${i.job.id}?tab=billing`} className="block truncate font-medium hover:underline">{i.job.title}</Link>
                           <div className="truncate text-xs text-muted-foreground">{i.label} · {i.job.customer.name} {i.job.owner && `· ${i.job.owner.initials}`}</div>
                         </TableCell>
@@ -107,24 +136,6 @@ export default async function CashflowPage({ searchParams }: { searchParams: Sea
             </div>
           )}
         </Panel>
-        <Panel title="งานที่ยังไม่ได้วางงวดเก็บเงิน" description="มูลค่างาน (รวม VAT) − งวดที่วางแผนไว้" icon={Banknote}>
-          {unscheduled.length === 0 ? (
-            <EmptyState title="ทุกงานวางแผนเก็บเงินครบแล้ว" />
-          ) : (
-            <ul className="divide-y">
-              {unscheduled.slice(0, 12).map((j) => (
-                <li key={j.id} className="flex items-center justify-between gap-3 py-2">
-                  <div className="min-w-0">
-                    <Link href={`/jobs/${j.id}?tab=billing`} className="block truncate text-sm font-medium hover:underline">{j.title}</Link>
-                    <div className="truncate text-xs text-muted-foreground">{j.customer.name}</div>
-                  </div>
-                  <span className="text-sm tabular-nums">{formatThb(j.gap, { compact: true })}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
     </>
   );
 }

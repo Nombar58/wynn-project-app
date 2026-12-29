@@ -31,6 +31,13 @@ export const JobSchema = z
   .refine((j) => !j.startDate || !j.dueDate || j.dueDate >= j.startDate, { path: ["dueDate"], message: "วันกำหนดส่งต้องไม่ก่อนวันเริ่ม" });
 export type JobInput = z.input<typeof JobSchema>;
 
+export const ProgressSchema = z.object({
+  status: JobSchema.shape.status,
+  progress: JobSchema.shape.progress,
+  statusNote: JobSchema.shape.statusNote,
+  dueDate: optDate,
+});
+
 export const MilestoneSchema = z.object({
   name: z.string().trim().min(1, "กรอกชื่อ").max(190),
   plannedDate: optDate,
@@ -75,6 +82,17 @@ export async function updateJob(viewer: Viewer, id: string, input: JobInput) {
   const j = JobSchema.parse(input);
   const data = toData(viewer, j);
   return prisma.job.update({ where: { id }, data: { ...data, completedDate: undefined, customerId: await customerIdFor(viewer, j.customerName) } });
+}
+
+/** The quick update from the job page: only status, %, note and due date; everything else stays as it is. */
+export async function updateProgress(viewer: Viewer, id: string, input: z.input<typeof ProgressSchema>) {
+  await loadOwned(viewer, id);
+  const p = ProgressSchema.parse(input);
+  const { startDate } = await prisma.job.findUniqueOrThrow({ where: { id }, select: { startDate: true } });
+  if (startDate && p.dueDate && p.dueDate < startDate) {
+    throw new z.ZodError([{ code: "custom", path: ["dueDate"], message: "วันกำหนดส่งต้องไม่ก่อนวันเริ่ม", input: p.dueDate }]);
+  }
+  return prisma.job.update({ where: { id }, data: p });
 }
 
 export async function deleteJob(viewer: Viewer, id: string) {

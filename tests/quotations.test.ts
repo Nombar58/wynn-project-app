@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { prisma } from "@/lib/db";
-import { saveQuote, setQuoteStatus } from "@/lib/quotations/service";
+import { saveQuote, setExpectedClose, setQuoteStatus } from "@/lib/quotations/service";
 import type { Viewer } from "@/lib/scope-core";
 
 let pt: Viewer, cs: Viewer, companyId: string;
@@ -49,6 +49,13 @@ describe("quotation service", () => {
     const again = await setQuoteStatus(pt, quotes[0], "WON");
     jobs.push(again.jobId!);
     expect([again.created, again.jobId === jobs[0]]).toEqual([true, false]);
+  });
+
+  it("moves the expected close date on its own", async () => {
+    await expect(setExpectedClose(cs, quotes[0], "2027-02-01")).rejects.toThrow();
+    await expect(setExpectedClose(pt, quotes[0], "")).rejects.toThrow("เลือกวันที่");
+    await setExpectedClose(pt, quotes[0], "2027-02-01");
+    expect((await prisma.quotation.findUniqueOrThrow({ where: { id: quotes[0] } })).expectedClose).toEqual(new Date("2027-02-01T00:00:00Z"));
   });
 
   it("other engineers cannot change it", async () => {

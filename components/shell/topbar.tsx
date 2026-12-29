@@ -44,7 +44,7 @@ export function Topbar({
         <GlobalSearch isMgmt={isMgmt} />
       </div>
       <Button asChild size="sm" className="h-9">
-        <Link href="/jobs/new">
+        <Link href="/jobs/new" aria-label="งานใหม่">
           <Plus className="size-4" aria-hidden />{" "}
           <span className="hidden sm:inline">งานใหม่</span>
         </Link>

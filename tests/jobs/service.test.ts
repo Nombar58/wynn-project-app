@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { prisma } from "@/lib/db";
-import { JobSchema, createJob, getJobForViewer, saveInstallment, updateJob, assignOwner } from "@/lib/jobs/service";
+import { JobSchema, createJob, getJobForViewer, saveInstallment, updateJob, updateProgress, assignOwner } from "@/lib/jobs/service";
+import { JOB_SORT, jobOrderBy, type JobSortKey } from "@/lib/jobs/list";
 import { startOfTodayUtc } from "@/lib/notifications";
 import { cashInstallments } from "@/lib/queries/installments";
 import type { Viewer } from "@/lib/scope-core";
@@ -122,6 +123,24 @@ describe("job service", () => {
     created.push(j.id);
     expect(j.productGroupId).toBe("pg_pallet");
     expect((await updateJob(mgr, j.id, { ...input(), type: "SERVICE", productGroupId: "pg_pallet" })).productGroupId).toBeNull();
+  });
+
+  it("quick update changes only status, progress, note and due date", async () => {
+    const j = await createJob(cs, input());
+    created.push(j.id);
+    const quick = { status: "DELIVERED" as const, progress: "100", statusNote: "ส่งแล้ว", dueDate: "2027-01-10" };
+    await expect(updateProgress(pt, j.id, quick)).rejects.toThrow();
+    const u = await updateProgress(cs, j.id, quick);
+    expect(u).toMatchObject({ status: "DELIVERED", progress: 100, statusNote: "ส่งแล้ว", dueDate: new Date("2027-01-10T00:00:00Z"), title: j.title, value: j.value, customerId: j.customerId });
+    await expect(updateProgress(cs, j.id, { ...quick, dueDate: "2026-11-01" })).rejects.toThrow("ไม่ก่อนวันเริ่ม");
+    await expect(updateProgress(cs, j.id, { ...quick, progress: "120" })).rejects.toThrow();
+  });
+
+  it("sorts the list by any column without an error", async () => {
+    for (const col of Object.keys(JOB_SORT) as JobSortKey[])
+      for (const dir of ["asc", "desc"] as const) await prisma.job.findMany({ orderBy: jobOrderBy({ col, dir }), take: 1 });
+    const due = await prisma.job.findMany({ where: { dueDate: { not: null } }, orderBy: jobOrderBy({ col: "due", dir: "asc" }), take: 5 });
+    expect(due.map((x) => +x.dueDate!)).toEqual(due.map((x) => +x.dueDate!).sort((a, b) => a - b));
   });
 
   it("validates input", () => {

@@ -65,8 +65,8 @@ export function JobForm({
   return (
     <form {...formProps} className="space-y-6">
       {values.id && <input type="hidden" name="id" value={values.id} />}
-      <section className="rounded-2xl border bg-card p-5">
-        <h2 className="mb-4 text-sm font-semibold">ข้อมูลงาน</h2>
+      <section className="rounded-2xl border bg-card p-4 sm:p-5">
+        <h2 className="mb-4 text-sm font-semibold">ข้อมูลหลัก</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="ชื่องาน / รายการ" name="title" error={e.title} className="sm:col-span-2">
             <Input id="title" name="title" defaultValue={values.title} required {...err("title")} />
@@ -132,23 +132,8 @@ export function JobForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-card p-5">
-        <h2 className="mb-4 text-sm font-semibold">Sales & Margin</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="มูลค่า (บาท ก่อน VAT)" name="value" error={e.value} hint="ระบบคิด VAT 7% ให้ ยกเว้นงานที่เลือก “ไม่คิด VAT”">
-            <Input id="value" name="value" type="number" step="0.01" min="0" inputMode="decimal" defaultValue={values.value} required {...err("value")} />
-          </Field>
-          <Field label="ต้นทุน (บาท)" name="cost" error={e.cost} hint="ใช้คำนวณ Margin — เว้นว่างได้ถ้ายังไม่ทราบ">
-            <Input id="cost" name="cost" type="number" step="0.01" min="0" inputMode="decimal" defaultValue={values.cost} {...err("cost")} />
-          </Field>
-          <label className="flex items-center gap-2 self-start text-sm sm:pt-8">
-            <Checkbox name="vatExempt" defaultChecked={values.vatExempt} /> ไม่คิด VAT
-          </label>
-        </div>
-      </section>
-
-      <section className="rounded-2xl border bg-card p-5">
-        <h2 className="mb-4 text-sm font-semibold">สถานะ & Timeline</h2>
+      <section className="rounded-2xl border bg-card p-4 sm:p-5">
+        <h2 className="mb-4 text-sm font-semibold">สถานะและกำหนดเวลา</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="สถานะ" name="status">
             <NativeSelect id="status" name="status" defaultValue={values.status}>
@@ -168,27 +153,44 @@ export function JobForm({
           <Field label="กำหนดส่งมอบ" name="dueDate" error={e.dueDate}>
             <Input id="dueDate" name="dueDate" type="date" defaultValue={values.dueDate} {...err("dueDate")} />
           </Field>
-          <Field label="สถานะหน้างาน / หมายเหตุ" name="statusNote" className="sm:col-span-2 lg:col-span-3">
-            <Textarea id="statusNote" name="statusNote" defaultValue={values.statusNote} rows={2} maxLength={1000} />
+        </div>
+        <label className="mt-4 flex w-fit items-center gap-2 text-sm">
+          <Checkbox name="urgent" defaultChecked={values.urgent} /> งานด่วน (Urgent)
+        </label>
+      </section>
+
+      <section className="rounded-2xl border bg-card p-4 sm:p-5">
+        <h2 className="mb-4 text-sm font-semibold">เงินและต้นทุน</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="มูลค่า (บาท ก่อน VAT)" name="value" error={e.value} hint="ระบบคิด VAT 7% ให้ ยกเว้นงานที่เลือก “ไม่คิด VAT”">
+            <Input id="value" name="value" type="number" step="0.01" min="0" inputMode="decimal" defaultValue={values.value} required {...err("value")} />
           </Field>
-          <div className="flex items-end pb-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox name="urgent" defaultChecked={values.urgent} /> งานด่วน (Urgent)
-            </label>
-          </div>
+          <Field label="ต้นทุน (บาท)" name="cost" error={e.cost} hint="ใช้คำนวณ Margin — เว้นว่างได้ถ้ายังไม่ทราบ">
+            <Input id="cost" name="cost" type="number" step="0.01" min="0" inputMode="decimal" defaultValue={values.cost} {...err("cost")} />
+          </Field>
+          <label className="flex items-center gap-2 self-start text-sm sm:pt-8">
+            <Checkbox name="vatExempt" defaultChecked={values.vatExempt} /> ไม่คิด VAT
+          </label>
         </div>
       </section>
 
-      {state.error && (
-        <p role="alert" className="text-sm text-danger">
-          {state.error}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button asChild variant="outline">
+      <section className="rounded-2xl border bg-card p-4 sm:p-5">
+        <h2 className="mb-4 text-sm font-semibold">หมายเหตุ</h2>
+        <Field label="สถานะหน้างาน / หมายเหตุ" name="statusNote">
+          <Textarea id="statusNote" name="statusNote" defaultValue={values.statusNote} rows={3} maxLength={1000} />
+        </Field>
+      </section>
+
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur lg:bottom-0 lg:mx-0 lg:px-0">
+        {state.error && (
+          <p role="alert" className="mr-auto text-sm text-danger">
+            {state.error}
+          </p>
+        )}
+        <Button asChild variant="outline" className="h-9 flex-1 sm:flex-none">
           <Link href={values.id ? `/jobs/${values.id}` : "/jobs"}>ยกเลิก</Link>
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" className="h-9 flex-1 sm:min-w-28 sm:flex-none" disabled={pending}>
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
           บันทึก
         </Button>

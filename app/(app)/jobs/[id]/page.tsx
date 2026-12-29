@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Pencil } from "lucide-react";
-import { DeleteJobButton, Installments, Milestones, OwnerAssign } from "@/components/jobs/job-editors";
-import { Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
+import { Installments, JobMenu, Milestones, OwnerAssign, ProgressDialog } from "@/components/jobs/job-editors";
+import { KpiGrid, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getViewer } from "@/lib/auth/session";
@@ -66,23 +66,24 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
           ) : (
             <span className="text-sm text-muted-foreground">ผู้รับผิดชอบ: {job.owner?.initials}</span>
           )}
-          <Button asChild variant="outline" size="sm">
+          <ProgressDialog jobId={job.id} values={{ status: job.status, progress: job.progress, statusNote: job.statusNote, dueDate: toInputDate(job.dueDate) }} />
+          <Button asChild variant="outline" className="h-9">
             <Link href={`/jobs/${job.id}/edit`}>
               <Pencil className="size-4" aria-hidden /> แก้ไข
             </Link>
           </Button>
-          <DeleteJobButton id={job.id} />
+          <JobMenu id={job.id} />
         </div>
       </div>
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Panel title="มูลค่างาน" description="ก่อน VAT">
-          <div className="text-2xl font-semibold tabular-nums">{formatThb(value)}</div>
+      <KpiGrid className="mb-4">
+        <Panel compact title="มูลค่างาน" description="ก่อน VAT">
+          <div className="text-lg font-semibold break-words tabular-nums sm:text-2xl">{formatThb(value)}</div>
           <div className="mt-1 text-xs text-muted-foreground">{job.vatExempt ? "ไม่คิด VAT" : `VAT ${formatThb(vat)} · รวม ${formatThb(value + vat)}`}</div>
         </Panel>
-        <Panel title="Margin" description={cost == null ? "ยังไม่ได้ระบุต้นทุน" : `ต้นทุน ${formatThb(cost)}`}>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-semibold tabular-nums">{m.margin == null ? "—" : formatThb(m.margin)}</span>
+        <Panel compact title="Margin" description={cost == null ? "ยังไม่ได้ระบุต้นทุน" : `ต้นทุน ${formatThb(cost)}`}>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-lg font-semibold break-words tabular-nums sm:text-2xl">{m.margin == null ? "—" : formatThb(m.margin)}</span>
             {m.marginPct != null && <StatusPill tone={m.marginPct >= 0.2 ? "good" : m.marginPct >= 0.1 ? "warn" : "bad"}>{formatPct(m.marginPct)}</StatusPill>}
           </div>
           {cost == null && (
@@ -91,20 +92,20 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
             </Link>
           )}
         </Panel>
-        <Panel title="ความคืบหน้า" description={job.dueDate ? `กำหนดส่ง ${fmtDate(job.dueDate)}` : "ยังไม่กำหนดวันส่ง"}>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-semibold tabular-nums">{job.progress}%</span>
+        <Panel compact title="ความคืบหน้า" description={job.dueDate ? `กำหนดส่ง ${fmtDate(job.dueDate)}` : "ยังไม่กำหนดวันส่ง"}>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-lg font-semibold break-words tabular-nums sm:text-2xl">{job.progress}%</span>
             {daysLeft != null && open && <StatusPill tone={daysLeft < 0 ? "bad" : daysLeft <= 7 ? "warn" : "neutral"}>{daysLeft < 0 ? `เลย ${-daysLeft} วัน` : `อีก ${daysLeft} วัน`}</StatusPill>}
           </div>
           <div className="mt-2">
             <ProgressBar value={job.progress} tone={job.progress >= 100 ? "good" : "info"} />
           </div>
         </Panel>
-        <Panel title="การรับเงิน" description={job.status === "PAID" && !inst.length ? "ไม่ได้บันทึกงวดวางบิล" : `วางบิลแล้ว ${formatThb(invoiced, { compact: true })}`}>
-          <div className="text-2xl font-semibold tabular-nums">{formatThb(paid)}</div>
+        <Panel compact title="การรับเงิน" description={job.status === "PAID" && !inst.length ? "ไม่ได้บันทึกงวดวางบิล" : `วางบิลแล้ว ${formatThb(invoiced, { compact: true })}`}>
+          <div className="text-lg font-semibold break-words tabular-nums sm:text-2xl">{formatThb(paid)}</div>
           <div className="mt-1 text-xs text-muted-foreground">ค้างรับ {formatThb(outstanding, { compact: true })} {job.vatExempt ? "(ไม่คิด VAT)" : "(รวม VAT)"}</div>
         </Panel>
-      </div>
+      </KpiGrid>
 
       <Tabs defaultValue={tab}>
         <TabsList>

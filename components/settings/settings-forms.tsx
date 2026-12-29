@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { KeyRound, Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { changePasswordAction, resetPasswordAction, saveTargetsAction, saveUserAction } from "@/app/(app)/settings/actions";
+import { ConfirmDialog } from "@/components/shell/confirm-dialog";
 import { Field, NativeSelect } from "@/components/shell/form-fields";
 import { PasswordInput } from "@/components/shell/password-input";
 import { Button } from "@/components/ui/button";
@@ -106,7 +107,6 @@ export function UserDialog({ values, trigger }: { values?: UserValues; trigger?:
 }
 
 export function UserRowActions({ values }: { values: UserValues }) {
-  const [pending, start] = useTransition();
   return (
     <div className="flex justify-end gap-1">
       <UserDialog
@@ -117,23 +117,22 @@ export function UserRowActions({ values }: { values: UserValues }) {
           </Button>
         }
       />
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-8"
-        aria-label="รีเซ็ตรหัสผ่าน"
-        title="รีเซ็ตรหัสผ่านเป็น changeme123"
-        disabled={pending}
-        onClick={() =>
-          start(async () => {
-            const r = await resetPasswordAction(values.id!);
-            if (r.error) toast.error(r.error);
-            else toast.success(`รีเซ็ตรหัสผ่านของ ${values.initials} เป็น changeme123 แล้ว`);
-          })
+      <ConfirmDialog
+        title={`รีเซ็ตรหัสผ่านของ ${values.initials} · ${values.name}?`}
+        description="รหัสผ่านเดิมจะใช้ไม่ได้ทันที และผู้ใช้ต้องตั้งรหัสใหม่เมื่อเข้าสู่ระบบครั้งถัดไป รหัสชั่วคราวจะแสดงหลังรีเซ็ต"
+        confirmLabel="รีเซ็ตรหัสผ่าน"
+        destructive
+        trigger={
+          <Button variant="ghost" size="icon" className="size-8" aria-label={`รีเซ็ตรหัสผ่านของ ${values.initials}`} title="รีเซ็ตรหัสผ่าน">
+            <KeyRound className="size-4" aria-hidden />
+          </Button>
         }
-      >
-        <KeyRound className="size-4" aria-hidden />
-      </Button>
+        onConfirm={async () => {
+          const r = await resetPasswordAction(values.id!);
+          if (r.ok) toast.success(`รีเซ็ตรหัสผ่านของ ${values.initials} เป็น changeme123 แล้ว`);
+          return r;
+        }}
+      />
     </div>
   );
 }
@@ -160,6 +159,7 @@ export function TargetsForm({ year, companies }: { year: number; companies: { id
           </div>
         ))}
       </div>
+      <p className="text-sm text-muted-foreground">เว้นว่าง = ไม่เปลี่ยน (เป้าหมายเดิมยังอยู่ ไม่ถูกลบ) ถ้าไม่ต้องการตั้งเป้า ให้ใส่ 0</p>
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />} บันทึกเป้าหมาย

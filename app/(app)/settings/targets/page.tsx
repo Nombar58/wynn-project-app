@@ -25,14 +25,14 @@ export default async function TargetsPage({ searchParams }: { searchParams: Sear
     <>
       <div className="mb-3 flex flex-wrap items-center gap-1">
         {years.map((y) => (
-          <Link key={y} href={`/settings/targets?year=${y}`} className={cn("rounded-md px-3 py-1.5 text-sm", y === year ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
+          <Link key={y} href={`/settings/targets?year=${y}`} className={cn("inline-flex min-h-11 items-center rounded-md px-3 text-sm sm:min-h-8", y === year ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
             {y}
           </Link>
         ))}
         <form action="/settings/targets" className="ml-auto flex items-center gap-2">
           <label htmlFor="add-year" className="text-sm text-muted-foreground">เพิ่ม/ไปปี</label>
-          <input id="add-year" name="year" type="number" min={2000} max={2100} required placeholder={String(now + 2)} className="h-9 w-24 rounded-md border bg-background px-2 text-sm tabular-nums" />
-          <button type="submit" className="h-9 rounded-md border px-3 text-sm hover:bg-accent">ไป</button>
+          <input id="add-year" name="year" type="number" min={2000} max={2100} required placeholder={String(now + 2)} className="h-11 w-24 sm:h-9 rounded-md border bg-background px-2 text-sm tabular-nums" />
+          <button type="submit" className="h-11 rounded-md border px-3 sm:h-9 text-sm hover:bg-accent">ไป</button>
         </form>
       </div>
       <TargetsForm

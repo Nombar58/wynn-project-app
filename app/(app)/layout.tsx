@@ -8,6 +8,7 @@ import { SidebarProvider } from "@/components/shell/sidebar-state";
 import { cookies } from "next/headers";
 import { ThemeSync } from "@/components/shell/theme-sync";
 import { Topbar } from "@/components/shell/topbar";
+import { UnsavedGuard } from "@/components/shell/unsaved-guard";
 
 export default async function AppLayout({
   children,
@@ -34,6 +35,7 @@ export default async function AppLayout({
     <SidebarProvider defaultCollapsed={collapsed}>
       <div className="flex min-h-dvh">
         <ThemeSync theme={viewer.theme} />
+        <UnsavedGuard />
         <Sidebar user={user} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar

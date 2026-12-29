@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { deleteIssueAction, saveIssueAction, toggleIssueAction } from "@/app/(app)/issues/actions";
-import { ConfirmDelete } from "@/components/jobs/job-editors";
+import { ConfirmDelete } from "@/components/shell/confirm-dialog";
 import { Field, NativeSelect } from "@/components/shell/form-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

@@ -1,3 +1,4 @@
+import { fmtDate as th } from "@/lib/format";
 import { formatThb } from "./money";
 import { monthKey, prorated } from "./metrics";
 import type { NotificationType } from "./notify-labels";
@@ -36,7 +37,6 @@ const DAY = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const utcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 const daysUntil = (due: Date, today: Date) => Math.round((utcDay(due) - utcDay(today)) / DAY);
-const th = (d: Date) => d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
 
 export function evaluateRules(input: RuleInput): Draft[] {
   const { today } = input;

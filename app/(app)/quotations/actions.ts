@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getViewer } from "@/lib/auth/session";
-import { QuoteHasJob, QuoteSchema, deleteQuote, saveQuote, setQuoteStatus } from "@/lib/quotations/service";
+import { QuoteHasJob, QuoteSchema, deleteQuote, saveQuote, setExpectedClose, setQuoteStatus } from "@/lib/quotations/service";
 import { AccessDenied } from "@/lib/scope-core";
 import { formToObject, zodErrors, type ActionState } from "@/lib/validation/common";
 
@@ -36,6 +36,16 @@ export async function setQuoteStatusAction(id: string, status: "OPEN" | "WON" | 
   } catch (e) {
     return fail(e);
   }
+}
+
+export async function setExpectedCloseAction(id: string, date: string): Promise<ActionState> {
+  try {
+    await setExpectedClose(await getViewer(), id, date);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function deleteQuoteAction(id: string): Promise<ActionState> {

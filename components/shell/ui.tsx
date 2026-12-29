@@ -27,6 +27,7 @@ export function Panel({
   icon: Icon,
   actions,
   className,
+  compact,
   children,
 }: {
   title?: string;
@@ -34,15 +35,17 @@ export function Panel({
   icon?: LucideIcon;
   actions?: React.ReactNode;
   className?: string;
+  /** tighter on phones, for cards two in a row */
+  compact?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <section className={cn("min-w-0 rounded-2xl border bg-card text-card-foreground", className)}>
       {(title || actions) && (
-        <div className="flex items-start justify-between gap-3 px-5 pt-4">
+        <div className={cn("flex items-start justify-between gap-3 px-5 pt-4", compact && "px-3.5 pt-3 sm:px-5 sm:pt-4")}>
           <div className="flex items-start gap-3">
             {Icon && (
-              <span className="mt-0.5 flex size-8 items-center justify-center rounded-lg border bg-background">
+              <span className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background", compact && "hidden sm:flex")}>
                 <Icon className="size-4 text-muted-foreground" aria-hidden />
               </span>
             )}
@@ -54,7 +57,7 @@ export function Panel({
           {actions}
         </div>
       )}
-      <div className="p-5 pt-4">{children}</div>
+      <div className={cn("p-5 pt-4", compact && "p-3.5 pt-2 sm:p-5 sm:pt-4")}>{children}</div>
     </section>
   );
 }
@@ -79,9 +82,9 @@ export function KpiCard({
   chart?: React.ReactNode;
 }) {
   return (
-    <Panel title={title} description={subtitle} icon={icon}>
+    <Panel title={title} description={subtitle} icon={icon} compact>
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+        <span className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</span>
         {suffix && <span className="text-sm text-muted-foreground">{suffix}</span>}
         {badge}
       </div>
@@ -89,6 +92,11 @@ export function KpiCard({
       {footer && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{footer}</div>}
     </Panel>
   );
+}
+
+/** Two KPI cards a row on phones, four on wide screens. */
+export function KpiGrid({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn("grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4", className)}>{children}</div>;
 }
 
 export type Tone = "good" | "warn" | "bad" | "info" | "neutral";

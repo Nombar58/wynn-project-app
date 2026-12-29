@@ -147,6 +147,25 @@
   a {
     cursor: pointer;
   }
+  /* phones: every control is at least 44px, whatever height it has on larger screens */
+  @media (max-width: 39.99rem) {
+    :is(button, a)[data-variant],
+    [data-slot="input"],
+    [data-slot="native-select"],
+    [data-slot="select-trigger"],
+    [data-slot="select-item"],
+    [data-slot="dropdown-menu-item"],
+    label:has([data-slot="checkbox"]) {
+      min-height: 2.75rem;
+    }
+    :is(button, a)[data-variant][data-size^="icon"] {
+      min-width: 2.75rem;
+    }
+    [data-slot="tabs-list"] {
+      height: 3.25rem !important;
+      max-width: 100%;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -28,3 +28,10 @@ export const NOTIFICATION_TONE: Record<string, string> = {
   QUOTE_PAST_CLOSE: "bg-warning",
   ISSUE_DUE: "bg-info",
 };
+
+const BE_DATE = /(\d{1,2} (?:ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)) (\d{2})(?!\d)/g;
+
+/** Notifications stored before dates moved to C.E. say "7 ธ.ค. 69"; show them as "7 ธ.ค. 2026". */
+export function ceDates(text: string): string {
+  return text.replace(BE_DATE, (_, day, yy) => `${day} ${2500 + Number(yy) - 543}`);
+}

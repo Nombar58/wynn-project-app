@@ -4,13 +4,24 @@ import * as React from "react"
 import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
+import { closeDialog } from "@/lib/unsaved"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
+/** Closing asks first when a form inside has unsaved input. */
 function Dialog({
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      onOpenChange={
+        onOpenChange && ((o) => (o ? onOpenChange(o) : closeDialog(() => onOpenChange(false))))
+      }
+      {...props}
+    />
+  )
 }
 
 function DialogTrigger({
@@ -76,7 +87,7 @@ function DialogContent({
             >
               <XIcon
               />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">ปิด</span>
             </Button>
           </DialogPrimitive.Close>
         )}
