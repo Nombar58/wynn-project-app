@@ -41,6 +41,23 @@ export async function saveTarget(viewer: Viewer, input: z.input<typeof TargetSch
   return prisma.target.create({ data: { ...t, month: null } });
 }
 
+export const ProductGroupSchema = z.object({ name: z.string().trim().min(1, "กรอกชื่อกลุ่ม").max(100) });
+
+export async function saveProductGroup(viewer: Viewer, input: z.input<typeof ProductGroupSchema>, id?: string) {
+  assertManagement(viewer);
+  const { name } = ProductGroupSchema.parse(input);
+  if (await prisma.productGroup.findFirst({ where: { name, id: { not: id } } })) throw new Error("มีกลุ่มชื่อนี้อยู่แล้ว");
+  if (!id) return prisma.productGroup.create({ data: { name } });
+  const r = await prisma.productGroup.updateMany({ where: { id, isOther: false }, data: { name } });
+  if (!r.count) throw new Error("เปลี่ยนชื่อกลุ่มนี้ไม่ได้");
+}
+
+export async function deleteProductGroup(viewer: Viewer, id: string) {
+  assertManagement(viewer);
+  const r = await prisma.productGroup.deleteMany({ where: { id, isOther: false, jobs: { none: {} } } });
+  if (!r.count) throw new Error("ลบไม่ได้ เพราะยังมีงานอยู่ในกลุ่มนี้");
+}
+
 export async function changePassword(viewer: Viewer, current: string, next: string) {
   if (next.length < 8) throw new Error("รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร");
   const u = await prisma.user.findUnique({ where: { id: viewer.id } });

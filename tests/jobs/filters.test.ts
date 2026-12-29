@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobStatusWhere, jobTypeWhere } from "@/lib/jobs/filters";
+import { jobStatusWhere, jobTypeWhere, productGroupWhere } from "@/lib/jobs/filters";
 
 const today = new Date(Date.UTC(2026, 11, 17));
 
@@ -28,5 +28,13 @@ describe("jobTypeWhere", () => {
     expect(jobTypeWhere("NONE")).toEqual({ type: null });
     expect(jobTypeWhere("junk")).toEqual({});
     expect(jobTypeWhere(undefined)).toEqual({});
+  });
+});
+
+describe("productGroupWhere", () => {
+  it("filters by group; NONE means ungrouped products, not services", () => {
+    expect(productGroupWhere("pg_pallet")).toEqual({ productGroupId: "pg_pallet" });
+    expect(productGroupWhere("NONE")).toEqual({ type: "PRODUCT", productGroupId: null });
+    expect(productGroupWhere(undefined)).toEqual({});
   });
 });

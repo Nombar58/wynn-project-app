@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getViewer } from "@/lib/auth/session";
 import { AccessDenied } from "@/lib/scope-core";
-import { UserSchema, changePassword, resetPassword, saveTarget, saveUser } from "@/lib/settings/service";
+import { UserSchema, changePassword, deleteProductGroup, resetPassword, saveProductGroup, saveTarget, saveUser } from "@/lib/settings/service";
 import { formToObject, zodErrors, type ActionState } from "@/lib/validation/common";
 
 function fail(e: unknown): ActionState {
@@ -47,6 +47,26 @@ export async function saveTargetsAction(_: ActionState, form: FormData): Promise
       if (amount === "") continue;
       await saveTarget(viewer, { companyId: k.slice(7), year, amount: Number(amount) });
     }
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function saveProductGroupAction(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await saveProductGroup(await getViewer(), { name: String(form.get("name") ?? "") }, String(form.get("id") ?? "") || undefined);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deleteProductGroupAction(id: string): Promise<ActionState> {
+  try {
+    await deleteProductGroup(await getViewer(), id);
   } catch (e) {
     return fail(e);
   }

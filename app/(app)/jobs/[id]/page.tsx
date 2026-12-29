@@ -53,7 +53,8 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
             <StatusPill tone={late ? "bad" : JOB_STATUS[job.status].tone}>{late ? "ล่าช้า" : JOB_STATUS[job.status].label}</StatusPill>
             {job.urgent && <StatusPill tone="bad">ด่วน</StatusPill>}
             <span className="text-xs text-muted-foreground">
-              {job.company.name} · {job.type ? JOB_TYPE[job.type] : `ประเภท${JOB_TYPE_NONE}`} · PO {job.poNumber || "—"} · รับ PO {fmtDate(job.poDate)}
+              {job.company.name} · {job.type ? JOB_TYPE[job.type] : `ประเภท${JOB_TYPE_NONE}`}
+              {job.productGroup && `: ${job.productGroup.name}`} · PO {job.poNumber || "—"} · รับ PO {fmtDate(job.poDate)}
             </span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight">{job.title}</h1>

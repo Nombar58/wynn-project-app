@@ -5,7 +5,9 @@ import {
   cashflowByMonth,
   marginOf,
   prorated,
+  rankProducts,
   summarizeByType,
+  summarizeProducts,
   weightedPipeline,
 } from "@/lib/domain/metrics";
 
@@ -77,5 +79,25 @@ describe("summarizeByType", () => {
   it("adds an unclassified row only when there are such jobs", () => {
     expect(summarizeByType([{ type: null, value: 10, cost: null }]).map((x) => x.type)).toEqual(["PRODUCT", "SERVICE", null]);
     expect(summarizeByType([])[0].share).toBe(0);
+  });
+});
+
+describe("product ranking", () => {
+  const g = (id: string, isOther = false) => ({ id, name: id, isOther });
+  const rows = summarizeProducts([
+    { type: "PRODUCT", value: 500, group: g("tallow") },
+    { type: "PRODUCT", value: 50, group: g("crumbs") },
+    { type: "PRODUCT", value: 50, group: g("crumbs") },
+    { type: "PRODUCT", value: 390, group: g("other", true) },
+    { type: "PRODUCT", value: 10, group: null },
+    { type: "SERVICE", value: 9999, group: null },
+  ]);
+  it("counts product jobs only", () => {
+    expect(rows.reduce((a, r) => a + r.sales, 0)).toBe(1000);
+    expect(rows.find((r) => r.id === "tallow")?.share).toBe(0.5);
+  });
+  it("ranks by sales or PO count and leaves the rest unranked at the end", () => {
+    expect(rankProducts(rows, "sales").map((r) => [r.id, r.rank])).toEqual([["tallow", 1], ["crumbs", 2], ["other", null], [null, null]]);
+    expect(rankProducts(rows, "jobs")[0]).toMatchObject({ id: "crumbs", rank: 1, jobs: 2 });
   });
 });

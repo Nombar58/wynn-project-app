@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { JobStatus, PrismaClient, Role } from "@prisma/client";
 import { hashPassword } from "../lib/auth/password";
-import { sheetJobType } from "../lib/import/job-type";
+import { sheetJobType, sheetProductGroupId } from "../lib/import/job-type";
 import { CompanyCode, LedgerRow, parseLedger, parseMeeting } from "../lib/import/parse-sheet";
 
 const prisma = new PrismaClient();
@@ -89,6 +89,7 @@ async function main() {
         poNumber: r.poNumber,
         title: o?.title || r.description,
         type: sheetJobType(o?.title || r.description),
+        productGroupId: sheetProductGroupId(o?.title || r.description),
         // ledger tabs mix M/D and D/M; the meeting tab spells the month out, so trust it when present
         poDate: o?.poDate ?? r.poDate,
         startDate: o?.poDate ?? r.poDate,

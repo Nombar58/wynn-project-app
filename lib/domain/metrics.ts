@@ -29,6 +29,30 @@ export function summarizeByType(jobs: { type: "PRODUCT" | "SERVICE" | null; valu
     .filter((r) => r.type !== null || r.jobs > 0);
 }
 
+export type ProductSummary = { id: string | null; name: string; isOther: boolean; jobs: number; sales: number; share: number };
+
+/** Sales per product group over product jobs only. Jobs without a group collect under id null. */
+export function summarizeProducts(jobs: { type: string | null; value: number; group: { id: string; name: string; isOther: boolean } | null }[]): ProductSummary[] {
+  const products = jobs.filter((j) => j.type === "PRODUCT");
+  const total = products.reduce((a, j) => a + j.value, 0);
+  const rows = new Map<string | null, ProductSummary>();
+  for (const j of products) {
+    const g = j.group ?? { id: null, name: "ยังไม่ระบุกลุ่ม", isOther: true };
+    const r = rows.get(g.id) ?? { ...g, jobs: 0, sales: 0, share: 0 };
+    r.jobs += 1;
+    r.sales += j.value;
+    rows.set(g.id, r);
+  }
+  return [...rows.values()].map((r) => ({ ...r, share: total > 0 ? r.sales / total : 0 }));
+}
+
+/** Best sellers first; "อื่นๆ" and ungrouped jobs go last without a rank. */
+export function rankProducts(rows: ProductSummary[], by: "sales" | "jobs"): (ProductSummary & { rank: number | null })[] {
+  const other = by === "sales" ? "jobs" : "sales";
+  const sorted = [...rows].sort((a, b) => Number(a.isOther) - Number(b.isOther) || b[by] - a[by] || b[other] - a[other]);
+  return sorted.map((r, i) => ({ ...r, rank: r.isOther ? null : i + 1 }));
+}
+
 /** Target × elapsed fraction of `year` as of `asOf` (clamped to 0..target). */
 export function prorated(target: number, asOf: Date, year: number): number {
   const start = Date.UTC(year, 0, 1);

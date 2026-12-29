@@ -72,6 +72,13 @@ describe("job service", () => {
     expect(JobSchema.safeParse({ ...input(), type: "OTHER" }).success).toBe(false);
   });
 
+  it("keeps a product group on products and clears it for services", async () => {
+    const j = await createJob(mgr, { ...input(), type: "PRODUCT", productGroupId: "pg_pallet" });
+    created.push(j.id);
+    expect(j.productGroupId).toBe("pg_pallet");
+    expect((await updateJob(mgr, j.id, { ...input(), type: "SERVICE", productGroupId: "pg_pallet" })).productGroupId).toBeNull();
+  });
+
   it("validates input", () => {
     expect(JobSchema.safeParse({ ...input(), progress: 120 }).success).toBe(false);
     expect(JobSchema.safeParse({ ...input(), value: -1 }).success).toBe(false);

@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/domain/money";
-import { achievementStatus, monthKey, prorated, summarizeByType, type AchievementStatus } from "@/lib/domain/metrics";
+import { achievementStatus, monthKey, prorated, summarizeByType, summarizeProducts, type AchievementStatus } from "@/lib/domain/metrics";
 import { ownerWhere } from "@/lib/scope-core";
 
 const DAY = 86_400_000;
@@ -18,7 +18,7 @@ export async function getDashboard(subject: string | null, year: number, today: 
     prisma.company.findMany({ orderBy: { code: "asc" }, include: { targets: { where: { year, month: null } } } }),
     prisma.job.findMany({
       where: { ...own, status: { not: "CANCELLED" }, poDate: { gte: yStart, lt: yEnd } },
-      select: { id: true, companyId: true, ownerId: true, value: true, cost: true, poDate: true, type: true },
+      select: { id: true, companyId: true, ownerId: true, value: true, cost: true, poDate: true, type: true, productGroup: true },
     }),
     prisma.job.findMany({
       where: { ...own, status: { in: ["NEW", "IN_PROGRESS"] } },
@@ -102,6 +102,7 @@ export async function getDashboard(subject: string | null, year: number, today: 
       unassigned,
     },
     byCompany,
+    products: summarizeProducts(jobsYear.map((j) => ({ type: j.type, value: num(j.value), group: j.productGroup }))),
     byType: summarizeByType(jobsYear.map((j) => ({ type: j.type, value: num(j.value), cost: j.cost == null ? null : num(j.cost) }))),
     monthly,
     byEngineer: byEngineer.sort((a, b) => b.sales - a.sales),

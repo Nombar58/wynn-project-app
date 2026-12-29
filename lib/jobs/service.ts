@@ -12,6 +12,8 @@ export const JobSchema = z
     poNumber: z.string().trim().max(190).default(""),
     title: z.string().trim().min(1, "กรอกชื่องาน").max(190),
     type: z.enum(["PRODUCT", "SERVICE", ""]).nullish().transform((v) => v || null),
+    // the field is absent from the form for services, so a missing key must be fine
+    productGroupId: z.string().nullish().transform((v) => v || null),
     poDate: optDate,
     value: money,
     cost: optMoney,
@@ -56,6 +58,7 @@ function toData(viewer: Viewer, j: z.output<typeof JobSchema>) {
   delete (rest as Partial<typeof rest>).customerName;
   return {
     ...rest,
+    productGroupId: j.type === "PRODUCT" ? j.productGroupId : null,
     ownerId: isManagement(viewer) ? ownerId : viewer.id,
     completedDate: j.status === "PAID" || j.status === "DELIVERED" || j.status === "BILLED" ? (j.dueDate ?? null) : null,
   };
@@ -89,6 +92,7 @@ export async function getJobForViewer(viewer: Viewer, id: string) {
     include: {
       company: true,
       customer: true,
+      productGroup: { select: { name: true } },
       owner: { select: { id: true, name: true, initials: true } },
       milestones: { orderBy: [{ sort: "asc" }, { plannedDate: "asc" }] },
       installments: { orderBy: [{ dueDate: "asc" }] },

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { saveJobAction } from "@/app/(app)/jobs/actions";
 import { Field, NativeSelect } from "@/components/shell/form-fields";
@@ -20,6 +20,7 @@ export type JobFormValues = {
   poNumber: string;
   title: string;
   type: string;
+  productGroupId: string;
   poDate: string;
   value: string;
   cost: string;
@@ -45,15 +46,18 @@ export function JobForm({
   companies,
   customers,
   engineers,
+  productGroups,
   canAssign,
 }: {
   values: JobFormValues;
   companies: { id: string; name: string }[];
   customers: string[];
   engineers: { id: string; initials: string; name: string }[];
+  productGroups: { id: string; name: string }[];
   canAssign: boolean;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveJobAction, {});
+  const [type, setType] = useState(values.type);
   const e = state.fieldErrors ?? {};
   const err = (n: string) => ({ "aria-invalid": !!e[n] || undefined, "aria-describedby": e[n] ? `${n}-error` : undefined });
 
@@ -77,7 +81,7 @@ export function JobForm({
             </NativeSelect>
           </Field>
           <Field label="ประเภทงาน" name="type" error={e.type}>
-            <NativeSelect id="type" name="type" defaultValue={values.type} required {...err("type")}>
+            <NativeSelect id="type" name="type" value={type} onChange={(ev) => setType(ev.target.value)} required {...err("type")}>
               <option value="">เลือกประเภท</option>
               {Object.entries(JOB_TYPE).map(([v, l]) => (
                 <option key={v} value={v}>
@@ -86,6 +90,18 @@ export function JobForm({
               ))}
             </NativeSelect>
           </Field>
+          {type === "PRODUCT" && (
+            <Field label="กลุ่มสินค้า" name="productGroupId" error={e.productGroupId}>
+              <NativeSelect id="productGroupId" name="productGroupId" defaultValue={values.productGroupId} required {...err("productGroupId")}>
+                <option value="">เลือกกลุ่มสินค้า</option>
+                {productGroups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
           <Field label="ลูกค้า" name="customerName" error={e.customerName}>
             <Input id="customerName" name="customerName" list="customer-list" defaultValue={values.customerName} required {...err("customerName")} />
             <datalist id="customer-list">

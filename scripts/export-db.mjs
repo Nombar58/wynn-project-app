@@ -21,7 +21,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const OUT = "deploy/database";
-const MODELS = ["User", "Company", "Target", "Customer", "Job", "Milestone", "BillingInstallment", "Quotation", "Issue", "Notification", "AppState"];
+const MODELS = ["User", "Company", "Target", "Customer", "ProductGroup", "Job", "Milestone", "BillingInstallment", "Quotation", "Issue", "Notification", "AppState"];
 
 function databaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
@@ -89,7 +89,7 @@ writeFileSync(`${OUT}/wynn_sales_full.sql`, header("Wynn Sales Tracker — FULL 
 // 2) empty structure + migration history + starter rows + one admin
 const structure = fix(dump(["--no-data", db]));
 const migrations = fix(dump(["--no-create-info", db, "_prisma_migrations"]));
-const starter = fix(dump(["--no-create-info", db, "company", "target"]));
+const starter = fix(dump(["--no-create-info", db, "company", "target", "productgroup"]));
 const bcrypt = require("bcryptjs");
 const hash = bcrypt.hashSync("changeme123", 10);
 const admin = `

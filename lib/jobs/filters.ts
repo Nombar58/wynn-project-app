@@ -6,6 +6,12 @@ export function jobTypeWhere(type: string | undefined): Prisma.JobWhereInput {
   return type === "PRODUCT" || type === "SERVICE" ? { type } : {};
 }
 
+/** Where-clause for the product-group filter; NONE = product jobs without a group. */
+export function productGroupWhere(group: string | undefined): Prisma.JobWhereInput {
+  if (!group) return {};
+  return group === "NONE" ? { type: "PRODUCT", productGroupId: null } : { productGroupId: group };
+}
+
 const OPEN: JobStatus[] = ["NEW", "IN_PROGRESS"];
 
 /**

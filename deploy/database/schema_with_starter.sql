@@ -1,5 +1,5 @@
 -- Wynn Sales Tracker — EMPTY database (structure + migration history + companies/targets + admin)
--- Generated 2026-12-29T05:01:20.243Z by scripts/export-db.mjs from database `wynn_sales`
+-- Generated 2026-12-29T05:15:49.282Z by scripts/export-db.mjs from database `wynn_sales`
 -- Import into an EMPTY database on the host (phpMyAdmin → Import, or: mysql -u USER -p DBNAME < file.sql)
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -174,14 +174,17 @@ CREATE TABLE `Job` (
   `createdAt` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updatedAt` datetime(3) NOT NULL,
   `type` enum('PRODUCT','SERVICE') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `productGroupId` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `Job_ownerId_idx` (`ownerId`),
   KEY `Job_companyId_poDate_idx` (`companyId`,`poDate`),
   KEY `Job_poNumber_idx` (`poNumber`),
   KEY `Job_customerId_fkey` (`customerId`),
+  KEY `Job_productGroupId_idx` (`productGroupId`),
   CONSTRAINT `Job_companyId_fkey` FOREIGN KEY (`companyId`) REFERENCES `Company` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `Job_customerId_fkey` FOREIGN KEY (`customerId`) REFERENCES `Customer` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `Job_ownerId_fkey` FOREIGN KEY (`ownerId`) REFERENCES `User` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+  CONSTRAINT `Job_ownerId_fkey` FOREIGN KEY (`ownerId`) REFERENCES `User` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `Job_productGroupId_fkey` FOREIGN KEY (`productGroupId`) REFERENCES `ProductGroup` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -228,6 +231,22 @@ CREATE TABLE `Notification` (
   UNIQUE KEY `Notification_userId_type_entityId_dayKey_key` (`userId`,`type`,`entityId`,`dayKey`),
   KEY `Notification_userId_read_idx` (`userId`,`read`),
   CONSTRAINT `Notification_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ProductGroup`
+--
+
+DROP TABLE IF EXISTS `ProductGroup`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ProductGroup` (
+  `id` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `isOther` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ProductGroup_name_key` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -317,7 +336,7 @@ CREATE TABLE `User` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-29 12:01:20
+-- Dump completed on 2026-12-29 12:15:49
 -- MySQL dump 10.13  Distrib 8.4.9, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: wynn_sales
@@ -341,7 +360,7 @@ CREATE TABLE `User` (
 
 LOCK TABLES `_prisma_migrations` WRITE;
 /*!40000 ALTER TABLE `_prisma_migrations` DISABLE KEYS */;
-INSERT INTO `_prisma_migrations` VALUES ('054a01a5-2d58-4a38-8478-2997137ad3e1','b0cfd936b314b4a905024d6a647579f4dcfbeaa5a93de4cb9b4affd90a989b53','2026-12-17 13:55:51.913','20261217135551_init',NULL,NULL,'2026-12-17 13:55:51.368',1),('b1cfe7b9-ce13-46f1-9fe2-cd9078117c28','013b4fd4e478bca26e8ee2f179c266325bb9f6b8e41fe0b61dd5384acee17095','2026-12-29 05:00:30.384','20261229120000_job_type',NULL,NULL,'2026-12-29 05:00:30.339',1),('fc546a0d-284a-424a-8a50-452b48cd7640','57c63aa204b7d0d8c200505e548d658caff2a4cb52d2ea475963374325953490','2026-12-17 14:49:31.837','20261217144931_customer_profile',NULL,NULL,'2026-12-17 14:49:31.817',1);
+INSERT INTO `_prisma_migrations` VALUES ('054a01a5-2d58-4a38-8478-2997137ad3e1','b0cfd936b314b4a905024d6a647579f4dcfbeaa5a93de4cb9b4affd90a989b53','2026-12-17 13:55:51.913','20261217135551_init',NULL,NULL,'2026-12-17 13:55:51.368',1),('b1cfe7b9-ce13-46f1-9fe2-cd9078117c28','013b4fd4e478bca26e8ee2f179c266325bb9f6b8e41fe0b61dd5384acee17095','2026-12-29 05:00:30.384','20261229120000_job_type',NULL,NULL,'2026-12-29 05:00:30.339',1),('bed4594e-efb2-4d41-b838-abfc92368655','6229f22bcfc714094de168fe3f0756c4f6404f81869a05e87a371f732f02790a','2026-12-29 05:14:07.654','20261229130000_product_groups',NULL,NULL,'2026-12-29 05:14:07.509',1),('fc546a0d-284a-424a-8a50-452b48cd7640','57c63aa204b7d0d8c200505e548d658caff2a4cb52d2ea475963374325953490','2026-12-17 14:49:31.837','20261217144931_customer_profile',NULL,NULL,'2026-12-17 14:49:31.817',1);
 /*!40000 ALTER TABLE `_prisma_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -354,7 +373,7 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-29 12:01:20
+-- Dump completed on 2026-12-29 12:15:49
 -- MySQL dump 10.13  Distrib 8.4.9, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: wynn_sales
@@ -391,6 +410,16 @@ LOCK TABLES `Target` WRITE;
 INSERT INTO `Target` VALUES ('cmxrn72tv000avbuo02vqpa5s','cmxrn72tt0008vbuorokevz7z',2026,NULL,30000000.00),('cmxrn72tz000dvbuocdyc1px9','cmxrn72tx000bvbuo9db9h7s6',2026,NULL,25000000.00),('cmxrn72u3000gvbuo9myj73hk','cmxrn72u1000evbuowj5xputd',2026,NULL,10000000.00),('cmxrn72u6000jvbuofhk33idu','cmxrn72u4000hvbuobatfqnlk',2026,NULL,35000000.00);
 /*!40000 ALTER TABLE `Target` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Dumping data for table `ProductGroup`
+--
+
+LOCK TABLES `ProductGroup` WRITE;
+/*!40000 ALTER TABLE `ProductGroup` DISABLE KEYS */;
+INSERT INTO `ProductGroup` VALUES ('pg_basket','ตะกร้าพลาสติก',0),('pg_beef_tallow','Beef Tallow',0),('pg_box','กล่อง/ลังพลาสติก',0),('pg_bread_crumbs','Bread Crumbs',0),('pg_chicken_oil','Chicken Oil',0),('pg_gusset_bag','Gusset Bag',0),('pg_lab','วัสดุ/เฟอร์นิเจอร์ห้องแล็บ',0),('pg_locker','ล็อกเกอร์',0),('pg_other','อื่นๆ',1),('pg_pallet','พาเลท',0),('pg_sensor','เซนเซอร์',0);
+/*!40000 ALTER TABLE `ProductGroup` ENABLE KEYS */;
+UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -401,10 +430,10 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-29 12:01:20
+-- Dump completed on 2026-12-29 12:15:49
 
 -- Initial administrator: admin@wynn.local / changeme123 (must change password on first login)
 INSERT INTO `User` (`id`,`name`,`initials`,`email`,`passwordHash`,`role`,`theme`,`active`,`mustChangePassword`,`createdAt`)
-VALUES ('admin0000000000000000001','ผู้ดูแลระบบ','MGR','admin@wynn.local','$2b$10$M9EeEa5IVSPNOM57r/iJzuUzbseRF6eBYLDWb4OvPXmy73kvdVu9u','MANAGEMENT','system',1,1,NOW(3));
+VALUES ('admin0000000000000000001','ผู้ดูแลระบบ','MGR','admin@wynn.local','$2b$10$KBzh5DkuE0WFz7wcS7Zae.eRMSEhtb2d7oloCBBrgLHRcdw/UPvWK','MANAGEMENT','system',1,1,NOW(3));
 
 SET FOREIGN_KEY_CHECKS = 1;

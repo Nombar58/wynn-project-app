@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Banknote, BriefcaseBusiness, Building2, FileText, Package, Target, TrendingUp, Users } from "lucide-react";
+import { AlertTriangle, ArrowRight, Banknote, BriefcaseBusiness, Building2, FileText, Package, Target, TrendingUp, Trophy, Users } from "lucide-react";
 import { MonthChart, Sparkline } from "@/components/charts/charts";
+import { TopProducts } from "@/components/dashboard/top-products";
 import { SegmentMeter } from "@/components/shell/segment-meter";
 import { Dot, EmptyState, KpiCard, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/shell/ui";
 import { ViewAsSelect } from "@/components/shell/view-as-select";
@@ -165,6 +166,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
             </li>
           ))}
         </ul>
+      </Panel>
+
+      <Panel title="สินค้าขายดี" description={`จัดอันดับกลุ่มสินค้า ปี ${d.year} (ยอดก่อน VAT ไม่รวมบริการ)`} icon={Trophy} className="mt-4">
+        {d.products.length === 0 ? (
+          <EmptyState title="ยังไม่มียอดขายสินค้าในปีนี้" />
+        ) : (
+          <TopProducts products={d.products} query={`&year=${d.year}${mgmt && subject ? `&as=${subject}` : ""}`} />
+        )}
       </Panel>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-5">

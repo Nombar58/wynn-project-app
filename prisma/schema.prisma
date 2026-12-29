@@ -93,41 +93,51 @@ model Customer {
   note        String?     @db.VarChar(1000)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @default(now()) @updatedAt
-  jobs       Job[]
-  quotations Quotation[]
-  issues     Issue[]
+  jobs        Job[]
+  quotations  Quotation[]
+  issues      Issue[]
+}
+
+model ProductGroup {
+  id      String  @id @default(cuid())
+  name    String  @unique @db.VarChar(100)
+  isOther Boolean @default(false) // the built-in "อื่นๆ" bucket: never ranked, renamed or deleted
+  jobs    Job[]
 }
 
 model Job {
-  id            String    @id @default(cuid())
-  companyId     String
-  company       Company   @relation(fields: [companyId], references: [id])
-  customerId    String
-  customer      Customer  @relation(fields: [customerId], references: [id])
-  ownerId       String?
-  owner         User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
-  poNumber      String    @default("")
-  title         String
-  type          JobType? // null = not classified yet
-  poDate        DateTime? @db.Date
-  value         Decimal   @db.Decimal(14, 2)
-  vat           Decimal   @default(0) @db.Decimal(14, 2)
-  cost          Decimal?  @db.Decimal(14, 2)
-  status        JobStatus @default(NEW)
-  progress      Int       @default(0)
-  startDate     DateTime? @db.Date
-  dueDate       DateTime? @db.Date
-  completedDate DateTime? @db.Date
-  statusNote    String    @default("") @db.VarChar(1000)
-  urgent        Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String        @id @default(cuid())
+  companyId      String
+  company        Company       @relation(fields: [companyId], references: [id])
+  customerId     String
+  customer       Customer      @relation(fields: [customerId], references: [id])
+  ownerId        String?
+  owner          User?         @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  poNumber       String        @default("")
+  title          String
+  type           JobType? // null = not classified yet
+  productGroupId String?
+  productGroup   ProductGroup? @relation(fields: [productGroupId], references: [id], onDelete: Restrict)
+  poDate         DateTime?     @db.Date
+  value          Decimal       @db.Decimal(14, 2)
+  vat            Decimal       @default(0) @db.Decimal(14, 2)
+  cost           Decimal?      @db.Decimal(14, 2)
+  status         JobStatus     @default(NEW)
+  progress       Int           @default(0)
+  startDate      DateTime?     @db.Date
+  dueDate        DateTime?     @db.Date
+  completedDate  DateTime?     @db.Date
+  statusNote     String        @default("") @db.VarChar(1000)
+  urgent         Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   milestones   Milestone[]
   installments BillingInstallment[]
   quotation    Quotation?
 
   @@index([ownerId])
+  @@index([productGroupId])
   @@index([companyId, poDate])
   @@index([poNumber])
 }

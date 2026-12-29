@@ -19,6 +19,7 @@ export function SettingsTabs() {
   const tabs = [
     { href: "/settings/users", label: "ผู้ใช้ & สิทธิ์" },
     { href: "/settings/targets", label: "เป้าหมายยอดขาย" },
+    { href: "/settings/products", label: "กลุ่มสินค้า" },
   ];
   return (
     <nav className="mb-4 flex gap-1 border-b" aria-label="ตั้งค่า">
