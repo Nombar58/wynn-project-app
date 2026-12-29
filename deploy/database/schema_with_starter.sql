@@ -1,5 +1,5 @@
 -- Wynn Sales Tracker — EMPTY database (structure + migration history + companies/targets + admin)
--- Generated 2026-12-29T05:15:49.282Z by scripts/export-db.mjs from database `wynn_sales`
+-- Generated 2026-12-29T05:43:37.979Z by scripts/export-db.mjs from database `wynn_sales`
 -- Import into an EMPTY database on the host (phpMyAdmin → Import, or: mysql -u USER -p DBNAME < file.sql)
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -336,7 +336,7 @@ CREATE TABLE `User` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-29 12:15:49
+-- Dump completed on 2026-12-29 12:43:37
 -- MySQL dump 10.13  Distrib 8.4.9, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: wynn_sales
@@ -360,7 +360,7 @@ CREATE TABLE `User` (
 
 LOCK TABLES `_prisma_migrations` WRITE;
 /*!40000 ALTER TABLE `_prisma_migrations` DISABLE KEYS */;
-INSERT INTO `_prisma_migrations` VALUES ('054a01a5-2d58-4a38-8478-2997137ad3e1','b0cfd936b314b4a905024d6a647579f4dcfbeaa5a93de4cb9b4affd90a989b53','2026-12-17 13:55:51.913','20261217135551_init',NULL,NULL,'2026-12-17 13:55:51.368',1),('b1cfe7b9-ce13-46f1-9fe2-cd9078117c28','013b4fd4e478bca26e8ee2f179c266325bb9f6b8e41fe0b61dd5384acee17095','2026-12-29 05:00:30.384','20261229120000_job_type',NULL,NULL,'2026-12-29 05:00:30.339',1),('bed4594e-efb2-4d41-b838-abfc92368655','6229f22bcfc714094de168fe3f0756c4f6404f81869a05e87a371f732f02790a','2026-12-29 05:14:07.654','20261229130000_product_groups',NULL,NULL,'2026-12-29 05:14:07.509',1),('fc546a0d-284a-424a-8a50-452b48cd7640','57c63aa204b7d0d8c200505e548d658caff2a4cb52d2ea475963374325953490','2026-12-17 14:49:31.837','20261217144931_customer_profile',NULL,NULL,'2026-12-17 14:49:31.817',1);
+INSERT INTO `_prisma_migrations` VALUES ('054a01a5-2d58-4a38-8478-2997137ad3e1','b0cfd936b314b4a905024d6a647579f4dcfbeaa5a93de4cb9b4affd90a989b53','2026-12-17 13:55:51.913','20261217135551_init',NULL,NULL,'2026-12-17 13:55:51.368',1),('b1cfe7b9-ce13-46f1-9fe2-cd9078117c28','013b4fd4e478bca26e8ee2f179c266325bb9f6b8e41fe0b61dd5384acee17095','2026-12-29 05:00:30.384','20261229120000_job_type',NULL,NULL,'2026-12-29 05:00:30.339',1),('bed4594e-efb2-4d41-b838-abfc92368655','6229f22bcfc714094de168fe3f0756c4f6404f81869a05e87a371f732f02790a','2026-12-29 05:14:07.654','20261229130000_product_groups',NULL,NULL,'2026-12-29 05:14:07.509',1),('e942f57c-83ab-4251-b242-081311b88df4','677ab38b25d0a173c7be91167ab396464f45582dbf9472167c8024fe4474c9d5','2026-12-29 05:43:02.577','20261229140000_fix_job_vat',NULL,NULL,'2026-12-29 05:43:02.573',1),('fc546a0d-284a-424a-8a50-452b48cd7640','57c63aa204b7d0d8c200505e548d658caff2a4cb52d2ea475963374325953490','2026-12-17 14:49:31.837','20261217144931_customer_profile',NULL,NULL,'2026-12-17 14:49:31.817',1);
 /*!40000 ALTER TABLE `_prisma_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -373,7 +373,7 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-29 12:15:49
+-- Dump completed on 2026-12-29 12:43:37
 -- MySQL dump 10.13  Distrib 8.4.9, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: wynn_sales
@@ -430,10 +430,10 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-29 12:15:49
+-- Dump completed on 2026-12-29 12:43:37
 
 -- Initial administrator: admin@wynn.local / changeme123 (must change password on first login)
 INSERT INTO `User` (`id`,`name`,`initials`,`email`,`passwordHash`,`role`,`theme`,`active`,`mustChangePassword`,`createdAt`)
-VALUES ('admin0000000000000000001','ผู้ดูแลระบบ','MGR','admin@wynn.local','$2b$10$KBzh5DkuE0WFz7wcS7Zae.eRMSEhtb2d7oloCBBrgLHRcdw/UPvWK','MANAGEMENT','system',1,1,NOW(3));
+VALUES ('admin0000000000000000001','ผู้ดูแลระบบ','MGR','admin@wynn.local','$2b$10$BgBVRDesHs/fcaPlmZSC4eXyvm1jjGFf1noV8RVgeagSUsUha8XWW','MANAGEMENT','system',1,1,NOW(3));
 
 SET FOREIGN_KEY_CHECKS = 1;

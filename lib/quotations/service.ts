@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { vatOf } from "@/lib/domain/money";
 import { AccessDenied, assertCanAccess, isManagement, type Viewer } from "@/lib/scope-core";
 import { money, optDate, optId } from "@/lib/validation/common";
 
@@ -57,7 +58,7 @@ export async function setQuoteStatus(viewer: Viewer, id: string, status: "OPEN" 
         ownerId: q.ownerId,
         title: q.title,
         value: q.value,
-        vat: Math.round(Number(q.value) * 7) / 100,
+        vat: vatOf(Number(q.value)),
         poDate: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())),
         status: "NEW",
         statusNote: `จากใบเสนอราคา ${q.quoteNumber}`.trim(),

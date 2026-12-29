@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { vatOf } from "@/lib/domain/money";
 import { AccessDenied, assertCanAccess, assertManagement, isManagement, ownerWhere, resolveSubject, type Viewer } from "@/lib/scope-core";
 import { money, optDate, optId, optMoney } from "@/lib/validation/common";
 
@@ -58,6 +59,7 @@ function toData(viewer: Viewer, j: z.output<typeof JobSchema>) {
   delete (rest as Partial<typeof rest>).customerName;
   return {
     ...rest,
+    vat: vatOf(j.value),
     productGroupId: j.type === "PRODUCT" ? j.productGroupId : null,
     ownerId: isManagement(viewer) ? ownerId : viewer.id,
     completedDate: j.status === "PAID" || j.status === "DELIVERED" || j.status === "BILLED" ? (j.dueDate ?? null) : null,

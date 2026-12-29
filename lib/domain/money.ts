@@ -28,6 +28,11 @@ export function formatPct(p: number | null | undefined, digits = 1): string {
   return `${(p * 100).toFixed(digits)}%`;
 }
 
+/** 7% VAT on a pre-VAT amount, rounded to satang. */
+export function vatOf(value: number): number {
+  return Math.round(value * 7) / 100;
+}
+
 /** Converts Prisma Decimal / string / number to number. */
 export function num(v: unknown): number {
   if (v == null) return 0;

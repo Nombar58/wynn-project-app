@@ -63,6 +63,13 @@ describe("job service", () => {
     expect((await getJobForViewer(pt, j.id))?.ownerId).toBe(pt.id);
   });
 
+  it("sets 7% VAT on create and follows the value on edit", async () => {
+    const j = await createJob(mgr, { ...input(), value: 100_000 });
+    created.push(j.id);
+    expect(Number(j.vat)).toBe(7_000);
+    expect(Number((await updateJob(mgr, j.id, { ...input(), value: 1234.56 })).vat)).toBe(86.42);
+  });
+
   it("stores the product/service type", async () => {
     const j = await createJob(mgr, { ...input(), type: "SERVICE" });
     created.push(j.id);
